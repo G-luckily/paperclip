@@ -61,11 +61,7 @@ export function ProcessConfigFields({
           onCommit={(v) =>
             isCreate
               ? set!({ args: v })
-              : mark(
-                  "adapterConfig",
-                  "args",
-                  v ? parseCommaArgs(v) : undefined,
-                )
+              : mark("adapterConfig", "args", v ? parseCommaArgs(v) : undefined)
           }
           immediate
           className={inputClass}

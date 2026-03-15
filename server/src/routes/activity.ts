@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { buildExecutionTelemetry } from "@paperclipai/shared";
 import type { Db } from "@paperclipai/db";
 import { validate } from "../middleware/validate.js";
 import { activityService } from "../services/activity.js";
@@ -83,7 +84,27 @@ export function activityRoutes(db: Db) {
     }
     assertCompanyAccess(req, issue.companyId);
     const result = await svc.runsForIssue(issue.companyId, id);
-    res.json(result);
+    const withTelemetry = result.map((run) => {
+      const telemetry = buildExecutionTelemetry({
+        runId: run.runId,
+        runStatus: run.status,
+        runError: run.error,
+        contextSnapshot: run.contextSnapshot as Record<string, unknown> | null,
+        resultJson: run.resultJson as Record<string, unknown> | null,
+      });
+      return {
+        ...run,
+        workflow: telemetry.workflow,
+        executionState: telemetry.state,
+        retry: telemetry.retry,
+        humanCheckpoint: telemetry.humanCheckpoint,
+        browserLogSummary: telemetry.browserLogSummary,
+        verification: telemetry.verification,
+        outputArtifacts: telemetry.outputArtifacts,
+        usedSkills: telemetry.skills,
+      };
+    });
+    res.json(withTelemetry);
   });
 
   router.get("/heartbeat-runs/:runId/issues", async (req, res) => {

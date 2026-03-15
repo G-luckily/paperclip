@@ -35,7 +35,9 @@ export function EntityRow({
 
   const content = (
     <>
-      {leading && <div className="flex items-center gap-2 shrink-0">{leading}</div>}
+      {leading && (
+        <div className="flex items-center gap-2 shrink-0">{leading}</div>
+      )}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           {identifier && (
@@ -46,16 +48,24 @@ export function EntityRow({
           <span className="truncate">{title}</span>
         </div>
         {subtitle && (
-          <p className="text-xs text-muted-foreground truncate mt-0.5">{subtitle}</p>
+          <p className="text-xs text-muted-foreground truncate mt-0.5">
+            {subtitle}
+          </p>
         )}
       </div>
-      {trailing && <div className="flex items-center gap-2 shrink-0">{trailing}</div>}
+      {trailing && (
+        <div className="flex items-center gap-2 shrink-0">{trailing}</div>
+      )}
     </>
   );
 
   if (to) {
     return (
-      <Link to={to} className={cn(classes, "no-underline text-inherit")} onClick={onClick}>
+      <Link
+        to={to}
+        className={cn(classes, "no-underline text-inherit")}
+        onClick={onClick}
+      >
         {content}
       </Link>
     );

@@ -1,4 +1,11 @@
-import { isValidElement, useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  isValidElement,
+  useEffect,
+  useId,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { parseProjectMentionHref } from "@paperclipai/shared";
@@ -10,7 +17,8 @@ interface MarkdownBodyProps {
   className?: string;
 }
 
-let mermaidLoaderPromise: Promise<typeof import("mermaid").default> | null = null;
+let mermaidLoaderPromise: Promise<typeof import("mermaid").default> | null =
+  null;
 
 function loadMermaid() {
   if (!mermaidLoaderPromise) {
@@ -21,14 +29,19 @@ function loadMermaid() {
 
 function flattenText(value: ReactNode): string {
   if (value == null) return "";
-  if (typeof value === "string" || typeof value === "number") return String(value);
-  if (Array.isArray(value)) return value.map((item) => flattenText(item)).join("");
+  if (typeof value === "string" || typeof value === "number")
+    return String(value);
+  if (Array.isArray(value))
+    return value.map((item) => flattenText(item)).join("");
   return "";
 }
 
 function extractMermaidSource(children: ReactNode): string | null {
   if (!isValidElement(children)) return null;
-  const childProps = children.props as { className?: unknown; children?: ReactNode };
+  const childProps = children.props as {
+    className?: unknown;
+    children?: ReactNode;
+  };
   if (typeof childProps.className !== "string") return null;
   if (!/\blanguage-mermaid\b/i.test(childProps.className)) return null;
   return flattenText(childProps.children).replace(/\n$/, "");
@@ -57,7 +70,13 @@ function mentionChipStyle(color: string | null): CSSProperties | undefined {
   };
 }
 
-function MermaidDiagramBlock({ source, darkMode }: { source: string; darkMode: boolean }) {
+function MermaidDiagramBlock({
+  source,
+  darkMode,
+}: {
+  source: string;
+  darkMode: boolean;
+}) {
   const renderId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +95,10 @@ function MermaidDiagramBlock({ source, darkMode }: { source: string; darkMode: b
           fontFamily: "inherit",
           suppressErrorRendering: true,
         });
-        const rendered = await mermaid.render(`paperclip-mermaid-${renderId}`, source);
+        const rendered = await mermaid.render(
+          `paperclip-mermaid-${renderId}`,
+          source
+        );
         if (!active) return;
         setSvg(rendered.svg);
       })
@@ -100,8 +122,15 @@ function MermaidDiagramBlock({ source, darkMode }: { source: string; darkMode: b
         <div dangerouslySetInnerHTML={{ __html: svg }} />
       ) : (
         <>
-          <p className={cn("paperclip-mermaid-status", error && "paperclip-mermaid-status-error")}>
-            {error ? `Unable to render Mermaid diagram: ${error}` : "Rendering Mermaid diagram..."}
+          <p
+            className={cn(
+              "paperclip-mermaid-status",
+              error && "paperclip-mermaid-status-error"
+            )}
+          >
+            {error
+              ? `Unable to render Mermaid diagram: ${error}`
+              : "Rendering Mermaid diagram..."}
           </p>
           <pre className="paperclip-mermaid-source">
             <code className="language-mermaid">{source}</code>
@@ -119,7 +148,7 @@ export function MarkdownBody({ children, className }: MarkdownBodyProps) {
       className={cn(
         "prose prose-sm max-w-none prose-p:my-2 prose-p:leading-[1.4] prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-li:leading-[1.4] prose-pre:my-2 prose-pre:whitespace-pre-wrap prose-pre:break-words prose-headings:my-2 prose-headings:text-sm prose-blockquote:leading-[1.4] prose-table:my-2 prose-th:px-3 prose-th:py-1.5 prose-td:px-3 prose-td:py-1.5 prose-code:break-all [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:list-item",
         theme === "dark" && "prose-invert",
-        className,
+        className
       )}
     >
       <Markdown
@@ -128,7 +157,12 @@ export function MarkdownBody({ children, className }: MarkdownBodyProps) {
           pre: ({ node: _node, children: preChildren, ...preProps }) => {
             const mermaidSource = extractMermaidSource(preChildren);
             if (mermaidSource) {
-              return <MermaidDiagramBlock source={mermaidSource} darkMode={theme === "dark"} />;
+              return (
+                <MermaidDiagramBlock
+                  source={mermaidSource}
+                  darkMode={theme === "dark"}
+                />
+              );
             }
             return <pre {...preProps}>{preChildren}</pre>;
           },

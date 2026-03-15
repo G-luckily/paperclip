@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type UIEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type UIEvent,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Moon, Sun } from "lucide-react";
 import { Outlet, useLocation, useNavigate, useParams } from "@/lib/router";
@@ -49,10 +56,17 @@ export function Layout() {
   const matchedCompany = useMemo(() => {
     if (!companyPrefix) return null;
     const requestedPrefix = companyPrefix.toUpperCase();
-    return companies.find((company) => company.issuePrefix.toUpperCase() === requestedPrefix) ?? null;
+    return (
+      companies.find(
+        (company) => company.issuePrefix.toUpperCase() === requestedPrefix
+      ) ?? null
+    );
   }, [companies, companyPrefix]);
   const hasUnknownCompanyPrefix =
-    Boolean(companyPrefix) && !companiesLoading && companies.length > 0 && !matchedCompany;
+    Boolean(companyPrefix) &&
+    !companiesLoading &&
+    companies.length > 0 &&
+    !matchedCompany;
   const { data: health } = useQuery({
     queryKey: queryKeys.health,
     queryFn: () => healthApi.get(),
@@ -72,9 +86,12 @@ export function Layout() {
     if (!companyPrefix || companiesLoading || companies.length === 0) return;
 
     if (!matchedCompany) {
-      const fallback = (selectedCompanyId ? companies.find((company) => company.id === selectedCompanyId) : null)
-        ?? companies[0]
-        ?? null;
+      const fallback =
+        (selectedCompanyId
+          ? companies.find((company) => company.id === selectedCompanyId)
+          : null) ??
+        companies[0] ??
+        null;
       if (fallback && selectedCompanyId !== fallback.id) {
         setSelectedCompanyId(fallback.id, { source: "route_sync" });
       }
@@ -83,7 +100,9 @@ export function Layout() {
 
     if (companyPrefix !== matchedCompany.issuePrefix) {
       const suffix = location.pathname.replace(/^\/[^/]+/, "");
-      navigate(`/${matchedCompany.issuePrefix}${suffix}${location.search}`, { replace: true });
+      navigate(`/${matchedCompany.issuePrefix}${suffix}${location.search}`, {
+        replace: true,
+      });
       return;
     }
 
@@ -111,7 +130,7 @@ export function Layout() {
         setSelectedCompanyId(companies[index]!.id);
       }
     },
-    [companies, setSelectedCompanyId],
+    [companies, setSelectedCompanyId]
   );
 
   useCompanyPageMemory();
@@ -194,24 +213,33 @@ export function Layout() {
 
       lastMainScrollTop.current = currentTop;
     },
-    [isMobile],
+    [isMobile]
   );
 
   return (
-    <div className="flex h-dvh bg-background text-foreground overflow-hidden pt-[env(safe-area-inset-top)]">
+    <div className="relative flex h-dvh overflow-hidden bg-background text-foreground pt-[env(safe-area-inset-top)]">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(29,78,216,0.03),transparent_40%),radial-gradient(circle_at_top_right,rgba(29,78,216,0.02),transparent_30%)] dark:bg-[radial-gradient(circle_at_top_left,rgba(58,105,240,0.08),transparent_35%),radial-gradient(circle_at_top_right,rgba(58,105,240,0.05),transparent_25%)]" />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.015] dark:opacity-[0.03]"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at center, var(--foreground) 1px, transparent 1px)",
+          backgroundSize: "32px 32px",
+        }}
+      />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        Skip to Main Content
+        跳转到主内容
       </a>
       {/* Mobile backdrop */}
       {isMobile && sidebarOpen && (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-black/50"
+          className="fixed inset-0 z-40 bg-slate-900/20 dark:bg-black/65 backdrop-blur-[1px] dark:backdrop-blur-sm"
           onClick={() => setSidebarOpen(false)}
-          aria-label="Close sidebar"
+          aria-label="关闭侧边栏"
         />
       )}
 
@@ -227,11 +255,11 @@ export function Layout() {
             <CompanyRail />
             <Sidebar />
           </div>
-          <div className="border-t border-r border-border px-3 py-2 bg-background">
+          <div className="border-t border-r border-border bg-sidebar px-3 py-2">
             <div className="flex items-center gap-1">
               <SidebarNavItem
                 to="/docs"
-                label="Documentation"
+                label="文档"
                 icon={BookOpen}
                 className="flex-1 min-w-0"
               />
@@ -239,34 +267,40 @@ export function Layout() {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="text-muted-foreground shrink-0"
+                className="shrink-0 text-slate-500 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/5 hover:text-slate-800 dark:hover:text-white"
                 onClick={toggleTheme}
-                aria-label={`Switch to ${nextTheme} mode`}
-                title={`Switch to ${nextTheme} mode`}
+                aria-label={
+                  theme === "dark" ? "切换到浅色模式" : "切换到深色模式"
+                }
+                title={theme === "dark" ? "切换到浅色模式" : "切换到深色模式"}
               >
-                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                {theme === "dark" ? (
+                  <Sun className="h-4 w-4" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
               </Button>
             </div>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col shrink-0 h-full">
+        <div className="relative z-[1] flex h-full shrink-0 flex-col">
           <div className="flex flex-1 min-h-0">
             <CompanyRail />
             <div
               className={cn(
                 "overflow-hidden transition-[width] duration-100 ease-out",
-                sidebarOpen ? "w-60" : "w-0"
+                sidebarOpen ? "w-72" : "w-0"
               )}
             >
               <Sidebar />
             </div>
           </div>
-          <div className="border-t border-r border-border px-3 py-2">
+          <div className="border-t border-r border-border bg-sidebar px-3 py-2">
             <div className="flex items-center gap-1">
               <SidebarNavItem
                 to="/docs"
-                label="Documentation"
+                label="文档"
                 icon={BookOpen}
                 className="flex-1 min-w-0"
               />
@@ -274,12 +308,18 @@ export function Layout() {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="text-muted-foreground shrink-0"
+                className="shrink-0 text-slate-500 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/5 hover:text-slate-800 dark:hover:text-white"
                 onClick={toggleTheme}
-                aria-label={`Switch to ${nextTheme} mode`}
-                title={`Switch to ${nextTheme} mode`}
+                aria-label={
+                  theme === "dark" ? "切换到浅色模式" : "切换到深色模式"
+                }
+                title={theme === "dark" ? "切换到浅色模式" : "切换到深色模式"}
               >
-                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                {theme === "dark" ? (
+                  <Sun className="h-4 w-4" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
               </Button>
             </div>
           </div>
@@ -287,13 +327,16 @@ export function Layout() {
       )}
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0 h-full">
+      <div className="relative z-[1] flex h-full min-w-0 flex-1 flex-col">
         <BreadcrumbBar />
         <div className="flex flex-1 min-h-0">
           <main
             id="main-content"
             tabIndex={-1}
-            className={cn("flex-1 overflow-auto p-4 md:p-6", isMobile && "pb-[calc(5rem+env(safe-area-inset-bottom))]")}
+            className={cn(
+              "flex-1 overflow-auto px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7",
+              isMobile && "pb-[calc(5rem+env(safe-area-inset-bottom))]"
+            )}
             onScroll={handleMainScroll}
           >
             {hasUnknownCompanyPrefix ? (

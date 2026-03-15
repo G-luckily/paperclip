@@ -2,7 +2,7 @@ import { Router, type Request } from "express";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import path from "node:path";
 import type { Db } from "@paperclipai/db";
-import { agents as agentsTable, companies, heartbeatRuns } from "@paperclipai/db";
+import { agents as agentsTable, companies, costEvents, heartbeatRuns } from "@paperclipai/db";
 import { and, desc, eq, inArray, not, sql } from "drizzle-orm";
 import {
   createAgentKeySchema,
@@ -15,12 +15,14 @@ import {
   updateAgentInstructionsPathSchema,
   wakeAgentSchema,
   updateAgentSchema,
+  buildExecutionTelemetry,
 } from "@paperclipai/shared";
 import { validate } from "../middleware/validate.js";
 import {
   agentService,
   accessService,
   approvalService,
+  costService,
   heartbeatService,
   issueApprovalService,
   issueService,
@@ -369,15 +371,21 @@ export function agentRoutes(db: Db) {
     };
   }
 
+  const HIGH_COST_ADAPTER_TYPES = new Set(["openclaw_gateway"]);
+
   function toLeanOrgNode(node: Record<string, unknown>): Record<string, unknown> {
     const reports = Array.isArray(node.reports)
       ? (node.reports as Array<Record<string, unknown>>).map((report) => toLeanOrgNode(report))
       : [];
+    const adapterType = String(node.adapterType ?? "");
+    const costTier = HIGH_COST_ADAPTER_TYPES.has(adapterType) ? "high" : "normal";
     return {
       id: String(node.id),
       name: String(node.name),
       role: String(node.role),
       status: String(node.status),
+      adapterType: adapterType || undefined,
+      costTier,
       reports,
     };
   }
@@ -583,6 +591,56 @@ export function agentRoutes(db: Db) {
 
     const state = await heartbeat.getRuntimeState(id);
     res.json(state);
+  });
+
+  router.get("/companies/:companyId/agents/:id/budget-summary", async (req, res) => {
+    const companyId = req.params.companyId as string;
+    const id = req.params.id as string;
+    const agent = await svc.getById(id);
+    if (!agent) {
+      res.status(404).json({ error: "Agent not found" });
+      return;
+    }
+    assertCompanyAccess(req, agent.companyId);
+
+    // Fetch recent cost events for this agent
+    const recentEvents = await db
+      .select({
+        id: costEvents.id,
+        occurredAt: costEvents.occurredAt,
+        provider: costEvents.provider,
+        model: costEvents.model,
+        costCents: costEvents.costCents,
+      })
+      .from(costEvents)
+      .where(eq(costEvents.agentId, id))
+      .orderBy(desc(costEvents.occurredAt))
+      .limit(10);
+
+    // Fetch blocked runs (monthly budget exceeded)
+    const blockedRuns = await db
+      .select({
+        id: heartbeatRuns.id,
+        errorCode: heartbeatRuns.errorCode,
+        finishedAt: heartbeatRuns.finishedAt,
+      })
+      .from(heartbeatRuns)
+      .where(and(
+        eq(heartbeatRuns.companyId, companyId),
+        eq(heartbeatRuns.agentId, id),
+        eq(heartbeatRuns.errorCode, "budget_exceeded")
+      ))
+      .orderBy(desc(heartbeatRuns.finishedAt))
+      .limit(5);
+
+    res.json({
+      agentId: id,
+      budgetMonthlyCents: agent.budgetMonthlyCents,
+      spentMonthlyCents: agent.spentMonthlyCents,
+      status: agent.spentMonthlyCents >= agent.budgetMonthlyCents && agent.budgetMonthlyCents > 0 ? "exceeded" : "ok",
+      recentEvents,
+      blockedRuns,
+    });
   });
 
   router.get("/agents/:id/task-sessions", async (req, res) => {
@@ -1299,6 +1357,9 @@ export function agentRoutes(db: Db) {
 
     const columns = {
       id: heartbeatRuns.id,
+      error: heartbeatRuns.error,
+      contextSnapshot: heartbeatRuns.contextSnapshot,
+      resultJson: heartbeatRuns.resultJson,
       status: heartbeatRuns.status,
       invocationSource: heartbeatRuns.invocationSource,
       triggerDetail: heartbeatRuns.triggerDetail,
@@ -1339,11 +1400,51 @@ export function agentRoutes(db: Db) {
         .orderBy(desc(heartbeatRuns.createdAt))
         .limit(minCount - liveRuns.length);
 
-      res.json([...liveRuns, ...recentRuns]);
+      res.json([...liveRuns, ...recentRuns].map((run) => {
+        const telemetry = buildExecutionTelemetry({
+          runId: run.id,
+          runStatus: run.status,
+          runError: run.error,
+          contextSnapshot: run.contextSnapshot as Record<string, unknown> | null,
+          resultJson: run.resultJson as Record<string, unknown> | null,
+          fallbackAgentName: run.agentName,
+        });
+        return {
+          ...run,
+          workflow: telemetry.workflow,
+          executionState: telemetry.state,
+          retry: telemetry.retry,
+          humanCheckpoint: telemetry.humanCheckpoint,
+          browserLogSummary: telemetry.browserLogSummary,
+          verification: telemetry.verification,
+          outputArtifacts: telemetry.outputArtifacts,
+          usedSkills: telemetry.skills,
+        };
+      }));
       return;
     }
 
-    res.json(liveRuns);
+    res.json(liveRuns.map((run) => {
+      const telemetry = buildExecutionTelemetry({
+        runId: run.id,
+        runStatus: run.status,
+        runError: run.error,
+        contextSnapshot: run.contextSnapshot as Record<string, unknown> | null,
+        resultJson: run.resultJson as Record<string, unknown> | null,
+        fallbackAgentName: run.agentName,
+      });
+      return {
+        ...run,
+        workflow: telemetry.workflow,
+        executionState: telemetry.state,
+        retry: telemetry.retry,
+        humanCheckpoint: telemetry.humanCheckpoint,
+        browserLogSummary: telemetry.browserLogSummary,
+        verification: telemetry.verification,
+        outputArtifacts: telemetry.outputArtifacts,
+        usedSkills: telemetry.skills,
+      };
+    }));
   });
 
   router.post("/heartbeat-runs/:runId/cancel", async (req, res) => {
@@ -1427,6 +1528,9 @@ export function agentRoutes(db: Db) {
         agentId: heartbeatRuns.agentId,
         agentName: agentsTable.name,
         adapterType: agentsTable.adapterType,
+        error: heartbeatRuns.error,
+        contextSnapshot: heartbeatRuns.contextSnapshot,
+        resultJson: heartbeatRuns.resultJson,
       })
       .from(heartbeatRuns)
       .innerJoin(agentsTable, eq(heartbeatRuns.agentId, agentsTable.id))
@@ -1439,7 +1543,27 @@ export function agentRoutes(db: Db) {
       )
       .orderBy(desc(heartbeatRuns.createdAt));
 
-    res.json(liveRuns);
+    res.json(liveRuns.map((run) => {
+      const telemetry = buildExecutionTelemetry({
+        runId: run.id,
+        runStatus: run.status,
+        runError: run.error,
+        contextSnapshot: run.contextSnapshot as Record<string, unknown> | null,
+        resultJson: run.resultJson as Record<string, unknown> | null,
+        fallbackAgentName: run.agentName,
+      });
+      return {
+        ...run,
+        workflow: telemetry.workflow,
+        executionState: telemetry.state,
+        retry: telemetry.retry,
+        humanCheckpoint: telemetry.humanCheckpoint,
+        browserLogSummary: telemetry.browserLogSummary,
+        verification: telemetry.verification,
+        outputArtifacts: telemetry.outputArtifacts,
+        usedSkills: telemetry.skills,
+      };
+    }));
   });
 
   router.get("/issues/:issueId/active-run", async (req, res) => {
@@ -1477,11 +1601,28 @@ export function agentRoutes(db: Db) {
       return;
     }
 
+    const telemetry = buildExecutionTelemetry({
+      runId: run.id,
+      runStatus: run.status,
+      runError: run.error,
+      contextSnapshot: run.contextSnapshot as Record<string, unknown> | null,
+      resultJson: run.resultJson as Record<string, unknown> | null,
+      fallbackAgentName: agent.name,
+    });
+
     res.json({
       ...run,
       agentId: agent.id,
       agentName: agent.name,
       adapterType: agent.adapterType,
+      workflow: telemetry.workflow,
+      executionState: telemetry.state,
+      retry: telemetry.retry,
+      humanCheckpoint: telemetry.humanCheckpoint,
+      browserLogSummary: telemetry.browserLogSummary,
+      verification: telemetry.verification,
+      outputArtifacts: telemetry.outputArtifacts,
+      usedSkills: telemetry.skills,
     });
   });
 

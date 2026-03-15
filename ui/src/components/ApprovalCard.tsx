@@ -2,15 +2,28 @@ import { CheckCircle2, XCircle, Clock } from "lucide-react";
 import { Link } from "@/lib/router";
 import { Button } from "@/components/ui/button";
 import { Identity } from "./Identity";
-import { typeLabel, typeIcon, defaultTypeIcon, ApprovalPayloadRenderer } from "./ApprovalPayload";
+import {
+  typeLabel,
+  typeIcon,
+  defaultTypeIcon,
+  ApprovalPayloadRenderer,
+} from "./ApprovalPayload";
 import { timeAgo } from "../lib/timeAgo";
 import type { Approval, Agent } from "@paperclipai/shared";
 
 function statusIcon(status: string) {
-  if (status === "approved") return <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />;
-  if (status === "rejected") return <XCircle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />;
-  if (status === "revision_requested") return <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />;
-  if (status === "pending") return <Clock className="h-3.5 w-3.5 text-yellow-600 dark:text-yellow-400" />;
+  if (status === "approved")
+    return (
+      <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+    );
+  if (status === "rejected")
+    return <XCircle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />;
+  if (status === "revision_requested")
+    return <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />;
+  if (status === "pending")
+    return (
+      <Clock className="h-3.5 w-3.5 text-yellow-600 dark:text-yellow-400" />
+    );
   return null;
 }
 
@@ -44,20 +57,32 @@ export function ApprovalCard({
             <span className="font-medium text-sm">{label}</span>
             {requesterAgent && (
               <span className="text-xs text-muted-foreground">
-                requested by <Identity name={requesterAgent.name} size="sm" className="inline-flex" />
+                requested by{" "}
+                <Identity
+                  name={requesterAgent.name}
+                  size="sm"
+                  className="inline-flex"
+                />
               </span>
             )}
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {statusIcon(approval.status)}
-          <span className="text-xs text-muted-foreground capitalize">{approval.status}</span>
-          <span className="text-xs text-muted-foreground">· {timeAgo(approval.createdAt)}</span>
+          <span className="text-xs text-muted-foreground capitalize">
+            {approval.status}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            · {timeAgo(approval.createdAt)}
+          </span>
         </div>
       </div>
 
       {/* Payload */}
-      <ApprovalPayloadRenderer type={approval.type} payload={approval.payload} />
+      <ApprovalPayloadRenderer
+        type={approval.type}
+        payload={approval.payload}
+      />
 
       {/* Decision note */}
       {approval.decisionNote && (
@@ -67,7 +92,8 @@ export function ApprovalCard({
       )}
 
       {/* Actions */}
-      {(approval.status === "pending" || approval.status === "revision_requested") && (
+      {(approval.status === "pending" ||
+        approval.status === "revision_requested") && (
         <div className="flex gap-2 mt-4 pt-3 border-t border-border">
           <Button
             size="sm"
@@ -93,7 +119,12 @@ export function ApprovalCard({
             <Link to={detailLink}>View details</Link>
           </Button>
         ) : (
-          <Button variant="ghost" size="sm" className="text-xs px-0" onClick={onOpen}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs px-0"
+            onClick={onOpen}
+          >
             View details
           </Button>
         )}

@@ -8,6 +8,8 @@ export type {
   AdapterEnvironmentTestStatus,
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestResult,
+  BudgetStatus,
+  AgentBudgetSummary,
 } from "./agent.js";
 export type { AssetImage } from "./asset.js";
 export type { Project, ProjectGoalRef, ProjectWorkspace } from "./project.js";
@@ -28,6 +30,9 @@ export type {
   IssueAncestorGoal,
   IssueAttachment,
   IssueLabel,
+  IssueBudgetSummary,
+  RecentCostEvent,
+  BlockedRunSummary,
 } from "./issue.js";
 export type { Goal } from "./goal.js";
 export type { Approval, ApprovalComment } from "./approval.js";
@@ -41,7 +46,7 @@ export type {
   CompanySecret,
   SecretProviderDescriptor,
 } from "./secrets.js";
-export type { CostEvent, CostSummary, CostByAgent } from "./cost.js";
+export type { CostEvent, CostSummary, CostByAgent, CostByModel } from "./cost.js";
 export type {
   HeartbeatRun,
   HeartbeatRunEvent,
@@ -49,6 +54,16 @@ export type {
   AgentTaskSession,
   AgentWakeupRequest,
 } from "./heartbeat.js";
+export type {
+  ExecutionStateSnapshot,
+  RetryState,
+  HumanCheckpointState,
+  BrowserLogSummary,
+  OutputArtifact,
+  VerificationSnapshot,
+  ExecutionTelemetry,
+  ExecutionAgentCatalogEntry,
+} from "./execution-workbench.js";
 export type { LiveEvent } from "./live.js";
 export type { DashboardSummary } from "./dashboard.js";
 export type { ActivityEvent } from "./activity.js";

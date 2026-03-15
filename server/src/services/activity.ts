@@ -72,6 +72,8 @@ export function activityService(db: Db) {
           invocationSource: heartbeatRuns.invocationSource,
           usageJson: heartbeatRuns.usageJson,
           resultJson: heartbeatRuns.resultJson,
+          contextSnapshot: heartbeatRuns.contextSnapshot,
+          error: heartbeatRuns.error,
         })
         .from(heartbeatRuns)
         .where(

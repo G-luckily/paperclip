@@ -11,17 +11,34 @@ import { queryKeys } from "../lib/queryKeys";
 import { statusBadge, statusBadgeDefault } from "../lib/status-colors";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { AlertCircle, Check, ExternalLink, Github, Loader2, Plus, Trash2, X } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  AlertCircle,
+  Check,
+  ExternalLink,
+  Github,
+  Loader2,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { ChoosePathButton } from "./PathInstructionsModal";
 import { DraftInput } from "./agent-config-primitives";
 import { InlineEditor } from "./InlineEditor";
 
 const PROJECT_STATUSES = [
-  { value: "backlog", label: "Backlog" },
-  { value: "planned", label: "Planned" },
-  { value: "in_progress", label: "In Progress" },
+  { value: "backlog", label: "待处理" },
+  { value: "planned", label: "计划中" },
+  { value: "in_progress", label: "进行中" },
   { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
 ];
@@ -32,7 +49,10 @@ const SHOW_EXPERIMENTAL_ISSUE_WORKTREE_UI = false;
 interface ProjectPropertiesProps {
   project: Project;
   onUpdate?: (data: Record<string, unknown>) => void;
-  onFieldUpdate?: (field: ProjectConfigFieldKey, data: Record<string, unknown>) => void;
+  onFieldUpdate?: (
+    field: ProjectConfigFieldKey,
+    data: Record<string, unknown>
+  ) => void;
   getFieldSaveState?: (field: ProjectConfigFieldKey) => ProjectFieldSaveState;
 }
 
@@ -107,16 +127,33 @@ function PropertyRow({
   valueClassName?: string;
 }) {
   return (
-    <div className={cn("flex gap-3 py-1.5", alignStart ? "items-start" : "items-center")}>
+    <div
+      className={cn(
+        "flex gap-3 py-1.5",
+        alignStart ? "items-start" : "items-center"
+      )}
+    >
       <div className="shrink-0 w-20">{label}</div>
-      <div className={cn("min-w-0 flex-1", alignStart ? "pt-0.5" : "flex items-center gap-1.5", valueClassName)}>
+      <div
+        className={cn(
+          "min-w-0 flex-1",
+          alignStart ? "pt-0.5" : "flex items-center gap-1.5",
+          valueClassName
+        )}
+      >
         {children}
       </div>
     </div>
   );
 }
 
-function ProjectStatusPicker({ status, onChange }: { status: string; onChange: (status: string) => void }) {
+function ProjectStatusPicker({
+  status,
+  onChange,
+}: {
+  status: string;
+  onChange: (status: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const colorClass = statusBadge[status] ?? statusBadgeDefault;
 
@@ -126,7 +163,7 @@ function ProjectStatusPicker({ status, onChange }: { status: string; onChange: (
         <button
           className={cn(
             "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer hover:opacity-80 transition-opacity",
-            colorClass,
+            colorClass
           )}
         >
           {status.replace("_", " ")}
@@ -138,7 +175,10 @@ function ProjectStatusPicker({ status, onChange }: { status: string; onChange: (
             key={s.value}
             variant="ghost"
             size="sm"
-            className={cn("w-full justify-start gap-2 text-xs", s.value === status && "bg-accent")}
+            className={cn(
+              "w-full justify-start gap-2 text-xs",
+              s.value === status && "bg-accent"
+            )}
             onClick={() => {
               onChange(s.value);
               setOpen(false);
@@ -152,24 +192,36 @@ function ProjectStatusPicker({ status, onChange }: { status: string; onChange: (
   );
 }
 
-export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSaveState }: ProjectPropertiesProps) {
+export function ProjectProperties({
+  project,
+  onUpdate,
+  onFieldUpdate,
+  getFieldSaveState,
+}: ProjectPropertiesProps) {
   const { selectedCompanyId } = useCompany();
   const queryClient = useQueryClient();
   const [goalOpen, setGoalOpen] = useState(false);
-  const [executionWorkspaceAdvancedOpen, setExecutionWorkspaceAdvancedOpen] = useState(false);
-  const [workspaceMode, setWorkspaceMode] = useState<"local" | "repo" | null>(null);
+  const [executionWorkspaceAdvancedOpen, setExecutionWorkspaceAdvancedOpen] =
+    useState(false);
+  const [workspaceMode, setWorkspaceMode] = useState<"local" | "repo" | null>(
+    null
+  );
   const [workspaceCwd, setWorkspaceCwd] = useState("");
   const [workspaceRepoUrl, setWorkspaceRepoUrl] = useState("");
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
 
-  const commitField = (field: ProjectConfigFieldKey, data: Record<string, unknown>) => {
+  const commitField = (
+    field: ProjectConfigFieldKey,
+    data: Record<string, unknown>
+  ) => {
     if (onFieldUpdate) {
       onFieldUpdate(field, data);
       return;
     }
     onUpdate?.(data);
   };
-  const fieldState = (field: ProjectConfigFieldKey): ProjectFieldSaveState => getFieldSaveState?.(field) ?? "idle";
+  const fieldState = (field: ProjectConfigFieldKey): ProjectFieldSaveState =>
+    getFieldSaveState?.(field) ?? "idle";
 
   const { data: allGoals } = useQuery({
     queryKey: queryKeys.goals.list(selectedCompanyId!),
@@ -177,41 +229,53 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
     enabled: !!selectedCompanyId,
   });
 
-  const linkedGoalIds = project.goalIds.length > 0
-    ? project.goalIds
-    : project.goalId
+  const linkedGoalIds =
+    project.goalIds.length > 0
+      ? project.goalIds
+      : project.goalId
       ? [project.goalId]
       : [];
 
-  const linkedGoals = project.goals.length > 0
-    ? project.goals
-    : linkedGoalIds.map((id) => ({
-        id,
-        title: allGoals?.find((g) => g.id === id)?.title ?? id.slice(0, 8),
-      }));
+  const linkedGoals =
+    project.goals.length > 0
+      ? project.goals
+      : linkedGoalIds.map((id) => ({
+          id,
+          title: allGoals?.find((g) => g.id === id)?.title ?? id.slice(0, 8),
+        }));
 
-  const availableGoals = (allGoals ?? []).filter((g) => !linkedGoalIds.includes(g.id));
+  const availableGoals = (allGoals ?? []).filter(
+    (g) => !linkedGoalIds.includes(g.id)
+  );
   const workspaces = project.workspaces ?? [];
   const executionWorkspacePolicy = project.executionWorkspacePolicy ?? null;
   const executionWorkspacesEnabled = executionWorkspacePolicy?.enabled === true;
   const executionWorkspaceDefaultMode =
-    executionWorkspacePolicy?.defaultMode === "isolated" ? "isolated" : "project_primary";
-  const executionWorkspaceStrategy = executionWorkspacePolicy?.workspaceStrategy ?? {
-    type: "git_worktree",
-    baseRef: "",
-    branchTemplate: "",
-    worktreeParentDir: "",
-  };
+    executionWorkspacePolicy?.defaultMode === "isolated"
+      ? "isolated"
+      : "project_primary";
+  const executionWorkspaceStrategy =
+    executionWorkspacePolicy?.workspaceStrategy ?? {
+      type: "git_worktree",
+      baseRef: "",
+      branchTemplate: "",
+      worktreeParentDir: "",
+    };
 
   const invalidateProject = () => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(project.id) });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.projects.detail(project.id),
+    });
     if (selectedCompanyId) {
-      queryClient.invalidateQueries({ queryKey: queryKeys.projects.list(selectedCompanyId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.projects.list(selectedCompanyId),
+      });
     }
   };
 
   const createWorkspace = useMutation({
-    mutationFn: (data: Record<string, unknown>) => projectsApi.createWorkspace(project.id, data),
+    mutationFn: (data: Record<string, unknown>) =>
+      projectsApi.createWorkspace(project.id, data),
     onSuccess: () => {
       setWorkspaceCwd("");
       setWorkspaceRepoUrl("");
@@ -222,18 +286,26 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
   });
 
   const removeWorkspace = useMutation({
-    mutationFn: (workspaceId: string) => projectsApi.removeWorkspace(project.id, workspaceId),
+    mutationFn: (workspaceId: string) =>
+      projectsApi.removeWorkspace(project.id, workspaceId),
     onSuccess: invalidateProject,
   });
   const updateWorkspace = useMutation({
-    mutationFn: ({ workspaceId, data }: { workspaceId: string; data: Record<string, unknown> }) =>
-      projectsApi.updateWorkspace(project.id, workspaceId, data),
+    mutationFn: ({
+      workspaceId,
+      data,
+    }: {
+      workspaceId: string;
+      data: Record<string, unknown>;
+    }) => projectsApi.updateWorkspace(project.id, workspaceId, data),
     onSuccess: invalidateProject,
   });
 
   const removeGoal = (goalId: string) => {
     if (!onUpdate && !onFieldUpdate) return;
-    commitField("goals", { goalIds: linkedGoalIds.filter((id) => id !== goalId) });
+    commitField("goals", {
+      goalIds: linkedGoalIds.filter((id) => id !== goalId),
+    });
   };
 
   const addGoal = (goalId: string) => {
@@ -248,14 +320,16 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
       executionWorkspacePolicy: {
         enabled: executionWorkspacesEnabled,
         defaultMode: executionWorkspaceDefaultMode,
-        allowIssueOverride: executionWorkspacePolicy?.allowIssueOverride ?? true,
+        allowIssueOverride:
+          executionWorkspacePolicy?.allowIssueOverride ?? true,
         ...executionWorkspacePolicy,
         ...patch,
       },
     };
   };
 
-  const isAbsolutePath = (value: string) => value.startsWith("/") || /^[A-Za-z]:[\\/]/.test(value);
+  const isAbsolutePath = (value: string) =>
+    value.startsWith("/") || /^[A-Za-z]:[\\/]/.test(value);
 
   const isGitHubRepoUrl = (value: string) => {
     try {
@@ -331,7 +405,7 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
     const confirmed = window.confirm(
       workspace.repoUrl
         ? "Clear local folder from this workspace?"
-        : "Delete this workspace local folder?",
+        : "Delete this workspace local folder?"
     );
     if (!confirmed) return;
     if (workspace.repoUrl) {
@@ -345,11 +419,13 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
   };
 
   const clearRepoWorkspace = (workspace: Project["workspaces"][number]) => {
-    const hasLocalFolder = Boolean(workspace.cwd && workspace.cwd !== REPO_ONLY_CWD_SENTINEL);
+    const hasLocalFolder = Boolean(
+      workspace.cwd && workspace.cwd !== REPO_ONLY_CWD_SENTINEL
+    );
     const confirmed = window.confirm(
       hasLocalFolder
         ? "Clear GitHub repo from this workspace?"
-        : "Delete this workspace repo?",
+        : "Delete this workspace repo?"
     );
     if (!confirmed) return;
     if (hasLocalFolder) {
@@ -365,7 +441,9 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
   return (
     <div>
       <div className="space-y-1 pb-4">
-        <PropertyRow label={<FieldLabel label="Name" state={fieldState("name")} />}>
+        <PropertyRow
+          label={<FieldLabel label="Name" state={fieldState("name")} />}
+        >
           {onUpdate || onFieldUpdate ? (
             <DraftInput
               value={project.name}
@@ -379,14 +457,18 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
           )}
         </PropertyRow>
         <PropertyRow
-          label={<FieldLabel label="Description" state={fieldState("description")} />}
+          label={
+            <FieldLabel label="Description" state={fieldState("description")} />
+          }
           alignStart
           valueClassName="space-y-0.5"
         >
           {onUpdate || onFieldUpdate ? (
             <InlineEditor
               value={project.description ?? ""}
-              onSave={(description) => commitField("description", { description })}
+              onSave={(description) =>
+                commitField("description", { description })
+              }
               as="p"
               className="text-sm text-muted-foreground"
               placeholder="Add a description..."
@@ -398,7 +480,9 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
             </p>
           )}
         </PropertyRow>
-        <PropertyRow label={<FieldLabel label="Status" state={fieldState("status")} />}>
+        <PropertyRow
+          label={<FieldLabel label="Status" state={fieldState("status")} />}
+        >
           {onUpdate || onFieldUpdate ? (
             <ProjectStatusPicker
               status={project.status}
@@ -410,7 +494,9 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
         </PropertyRow>
         {project.leadAgentId && (
           <PropertyRow label="Lead">
-            <span className="text-sm font-mono">{project.leadAgentId.slice(0, 8)}</span>
+            <span className="text-sm font-mono">
+              {project.leadAgentId.slice(0, 8)}
+            </span>
           </PropertyRow>
         )}
         <PropertyRow
@@ -427,7 +513,10 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
                   key={goal.id}
                   className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs"
                 >
-                  <Link to={`/goals/${goal.id}`} className="hover:underline max-w-[220px] truncate">
+                  <Link
+                    to={`/goals/${goal.id}`}
+                    className="hover:underline max-w-[220px] truncate"
+                  >
                     {goal.title}
                   </Link>
                   {(onUpdate || onFieldUpdate) && (
@@ -521,7 +610,9 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
                 <div key={workspace.id} className="space-y-1">
                   {workspace.cwd && workspace.cwd !== REPO_ONLY_CWD_SENTINEL ? (
                     <div className="flex items-center justify-between gap-2 py-1">
-                      <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{workspace.cwd}</span>
+                      <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
+                        {workspace.cwd}
+                      </span>
                       <Button
                         variant="ghost"
                         size="icon-xs"
@@ -541,7 +632,9 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
                         className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
                       >
                         <Github className="h-3 w-3 shrink-0" />
-                        <span className="truncate">{formatGitHubRepo(workspace.repoUrl)}</span>
+                        <span className="truncate">
+                          {formatGitHubRepo(workspace.repoUrl)}
+                        </span>
                         <ExternalLink className="h-3 w-3 shrink-0" />
                       </a>
                       <Button
@@ -554,7 +647,8 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
                       </Button>
                     </div>
                   ) : null}
-                  {workspace.runtimeServices && workspace.runtimeServices.length > 0 ? (
+                  {workspace.runtimeServices &&
+                  workspace.runtimeServices.length > 0 ? (
                     <div className="space-y-1 pl-2">
                       {workspace.runtimeServices.map((service) => (
                         <div
@@ -563,15 +657,17 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
                         >
                           <div className="min-w-0 space-y-0.5">
                             <div className="flex items-center gap-2">
-                              <span className="text-[11px] font-medium">{service.serviceName}</span>
+                              <span className="text-[11px] font-medium">
+                                {service.serviceName}
+                              </span>
                               <span
                                 className={cn(
                                   "rounded-full px-1.5 py-0.5 text-[10px] uppercase tracking-wide",
                                   service.status === "running"
                                     ? "bg-green-500/15 text-green-700 dark:text-green-300"
                                     : service.status === "failed"
-                                      ? "bg-red-500/15 text-red-700 dark:text-red-300"
-                                      : "bg-muted text-muted-foreground",
+                                    ? "bg-red-500/15 text-red-700 dark:text-red-300"
+                                    : "bg-muted text-muted-foreground"
                                 )}
                               >
                                 {service.status}
@@ -676,7 +772,9 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
                   variant="outline"
                   size="xs"
                   className="h-6 px-2"
-                  disabled={!workspaceRepoUrl.trim() || createWorkspace.isPending}
+                  disabled={
+                    !workspaceRepoUrl.trim() || createWorkspace.isPending
+                  }
                   onClick={submitRepoWorkspace}
                 >
                   Save
@@ -700,259 +798,337 @@ export function ProjectProperties({ project, onUpdate, onFieldUpdate, getFieldSa
             <p className="text-xs text-destructive">{workspaceError}</p>
           )}
           {createWorkspace.isError && (
-            <p className="text-xs text-destructive">Failed to save workspace.</p>
+            <p className="text-xs text-destructive">
+              Failed to save workspace.
+            </p>
           )}
           {removeWorkspace.isError && (
-            <p className="text-xs text-destructive">Failed to delete workspace.</p>
+            <p className="text-xs text-destructive">
+              Failed to delete workspace.
+            </p>
           )}
           {updateWorkspace.isError && (
-            <p className="text-xs text-destructive">Failed to update workspace.</p>
+            <p className="text-xs text-destructive">
+              Failed to update workspace.
+            </p>
           )}
         </div>
 
         {SHOW_EXPERIMENTAL_ISSUE_WORKTREE_UI && (
           <>
-        <Separator className="my-4" />
+            <Separator className="my-4" />
 
-        <div className="py-1.5 space-y-2">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>Execution Workspaces</span>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-border text-[10px] text-muted-foreground hover:text-foreground"
-                  aria-label="Execution workspaces help"
-                >
-                  ?
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="top">
-                Project-owned defaults for isolated issue checkouts and execution workspace behavior.
-              </TooltipContent>
-            </Tooltip>
-          </div>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <span>Enable isolated issue checkouts</span>
-                  <SaveIndicator state={fieldState("execution_workspace_enabled")} />
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  Let issues choose between the project’s primary checkout and an isolated execution workspace.
-                </div>
+            <div className="py-1.5 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span>Execution Workspaces</span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-border text-[10px] text-muted-foreground hover:text-foreground"
+                      aria-label="Execution workspaces help"
+                    >
+                      ?
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">
+                    Project-owned defaults for isolated issue checkouts and
+                    execution workspace behavior.
+                  </TooltipContent>
+                </Tooltip>
               </div>
-              {onUpdate || onFieldUpdate ? (
-                <button
-                  className={cn(
-                    "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-                    executionWorkspacesEnabled ? "bg-green-600" : "bg-muted",
-                  )}
-                  type="button"
-                  onClick={() =>
-                    commitField(
-                      "execution_workspace_enabled",
-                      updateExecutionWorkspacePolicy({ enabled: !executionWorkspacesEnabled })!,
-                    )}
-                >
-                  <span
-                    className={cn(
-                      "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
-                      executionWorkspacesEnabled ? "translate-x-4.5" : "translate-x-0.5",
-                    )}
-                  />
-                </button>
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  {executionWorkspacesEnabled ? "Enabled" : "Disabled"}
-                </span>
-              )}
-            </div>
-
-            {executionWorkspacesEnabled && (
-              <>
+              <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="space-y-0.5">
-                    <div className="flex items-center gap-2 text-sm">
-                      <span>New issues default to isolated checkout</span>
-                      <SaveIndicator state={fieldState("execution_workspace_default_mode")} />
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      <span>Enable isolated issue checkouts</span>
+                      <SaveIndicator
+                        state={fieldState("execution_workspace_enabled")}
+                      />
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
-                      If disabled, new issues stay on the project’s primary checkout unless someone opts in.
-                    </div>
-                  </div>
-                  <button
-                    className={cn(
-                      "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-                      executionWorkspaceDefaultMode === "isolated" ? "bg-green-600" : "bg-muted",
-                    )}
-                    type="button"
-                    onClick={() =>
-                      commitField(
-                        "execution_workspace_default_mode",
-                        updateExecutionWorkspacePolicy({
-                          defaultMode: executionWorkspaceDefaultMode === "isolated" ? "project_primary" : "isolated",
-                        })!,
-                      )}
-                  >
-                    <span
-                      className={cn(
-                        "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
-                        executionWorkspaceDefaultMode === "isolated" ? "translate-x-4.5" : "translate-x-0.5",
-                      )}
-                    />
-                  </button>
-                </div>
-
-                <div className="border-t border-border/60 pt-2">
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 w-full py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-                    onClick={() => setExecutionWorkspaceAdvancedOpen((open) => !open)}
-                  >
-                    {executionWorkspaceAdvancedOpen ? "Hide advanced checkout settings" : "Show advanced checkout settings"}
-                  </button>
-                </div>
-
-                {executionWorkspaceAdvancedOpen && (
-                  <div className="space-y-3">
                     <div className="text-xs text-muted-foreground">
-                      Host-managed implementation: <span className="text-foreground">Git worktree</span>
+                      Let issues choose between the project’s primary checkout
+                      and an isolated execution workspace.
                     </div>
-                    <div>
-                      <div className="mb-1 flex items-center gap-1.5">
-                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span>Base ref</span>
-                          <SaveIndicator state={fieldState("execution_workspace_base_ref")} />
-                        </label>
-                      </div>
-                      <DraftInput
-                        value={executionWorkspaceStrategy.baseRef ?? ""}
-                        onCommit={(value) =>
-                          commitField("execution_workspace_base_ref", {
-                            ...updateExecutionWorkspacePolicy({
-                              workspaceStrategy: {
-                                ...executionWorkspaceStrategy,
-                                type: "git_worktree",
-                                baseRef: value || null,
-                              },
-                            })!,
-                          })}
-                        immediate
-                        className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs font-mono outline-none"
-                        placeholder="origin/main"
-                      />
-                    </div>
-                    <div>
-                      <div className="mb-1 flex items-center gap-1.5">
-                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span>Branch template</span>
-                          <SaveIndicator state={fieldState("execution_workspace_branch_template")} />
-                        </label>
-                      </div>
-                      <DraftInput
-                        value={executionWorkspaceStrategy.branchTemplate ?? ""}
-                        onCommit={(value) =>
-                          commitField("execution_workspace_branch_template", {
-                            ...updateExecutionWorkspacePolicy({
-                              workspaceStrategy: {
-                                ...executionWorkspaceStrategy,
-                                type: "git_worktree",
-                                branchTemplate: value || null,
-                              },
-                            })!,
-                          })}
-                        immediate
-                        className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs font-mono outline-none"
-                        placeholder="{{issue.identifier}}-{{slug}}"
-                      />
-                    </div>
-                    <div>
-                      <div className="mb-1 flex items-center gap-1.5">
-                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span>Worktree parent dir</span>
-                          <SaveIndicator state={fieldState("execution_workspace_worktree_parent_dir")} />
-                        </label>
-                      </div>
-                      <DraftInput
-                        value={executionWorkspaceStrategy.worktreeParentDir ?? ""}
-                        onCommit={(value) =>
-                          commitField("execution_workspace_worktree_parent_dir", {
-                            ...updateExecutionWorkspacePolicy({
-                              workspaceStrategy: {
-                                ...executionWorkspaceStrategy,
-                                type: "git_worktree",
-                                worktreeParentDir: value || null,
-                              },
-                            })!,
-                          })}
-                        immediate
-                        className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs font-mono outline-none"
-                        placeholder=".paperclip/worktrees"
-                      />
-                    </div>
-                    <div>
-                      <div className="mb-1 flex items-center gap-1.5">
-                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span>Provision command</span>
-                          <SaveIndicator state={fieldState("execution_workspace_provision_command")} />
-                        </label>
-                      </div>
-                      <DraftInput
-                        value={executionWorkspaceStrategy.provisionCommand ?? ""}
-                        onCommit={(value) =>
-                          commitField("execution_workspace_provision_command", {
-                            ...updateExecutionWorkspacePolicy({
-                              workspaceStrategy: {
-                                ...executionWorkspaceStrategy,
-                                type: "git_worktree",
-                                provisionCommand: value || null,
-                              },
-                            })!,
-                          })}
-                        immediate
-                        className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs font-mono outline-none"
-                        placeholder="bash ./scripts/provision-worktree.sh"
-                      />
-                    </div>
-                    <div>
-                      <div className="mb-1 flex items-center gap-1.5">
-                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span>Teardown command</span>
-                          <SaveIndicator state={fieldState("execution_workspace_teardown_command")} />
-                        </label>
-                      </div>
-                      <DraftInput
-                        value={executionWorkspaceStrategy.teardownCommand ?? ""}
-                        onCommit={(value) =>
-                          commitField("execution_workspace_teardown_command", {
-                            ...updateExecutionWorkspacePolicy({
-                              workspaceStrategy: {
-                                ...executionWorkspaceStrategy,
-                                type: "git_worktree",
-                                teardownCommand: value || null,
-                              },
-                            })!,
-                          })}
-                        immediate
-                        className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs font-mono outline-none"
-                        placeholder="bash ./scripts/teardown-worktree.sh"
-                      />
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">
-                      Provision runs inside the derived worktree before agent execution. Teardown is stored here for
-                      future cleanup flows.
-                    </p>
                   </div>
+                  {onUpdate || onFieldUpdate ? (
+                    <button
+                      className={cn(
+                        "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
+                        executionWorkspacesEnabled ? "bg-green-600" : "bg-muted"
+                      )}
+                      type="button"
+                      onClick={() =>
+                        commitField(
+                          "execution_workspace_enabled",
+                          updateExecutionWorkspacePolicy({
+                            enabled: !executionWorkspacesEnabled,
+                          })!
+                        )
+                      }
+                    >
+                      <span
+                        className={cn(
+                          "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
+                          executionWorkspacesEnabled
+                            ? "translate-x-4.5"
+                            : "translate-x-0.5"
+                        )}
+                      />
+                    </button>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      {executionWorkspacesEnabled ? "Enabled" : "Disabled"}
+                    </span>
+                  )}
+                </div>
+
+                {executionWorkspacesEnabled && (
+                  <>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 text-sm">
+                          <span>New issues default to isolated checkout</span>
+                          <SaveIndicator
+                            state={fieldState(
+                              "execution_workspace_default_mode"
+                            )}
+                          />
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">
+                          If disabled, new issues stay on the project’s primary
+                          checkout unless someone opts in.
+                        </div>
+                      </div>
+                      <button
+                        className={cn(
+                          "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
+                          executionWorkspaceDefaultMode === "isolated"
+                            ? "bg-green-600"
+                            : "bg-muted"
+                        )}
+                        type="button"
+                        onClick={() =>
+                          commitField(
+                            "execution_workspace_default_mode",
+                            updateExecutionWorkspacePolicy({
+                              defaultMode:
+                                executionWorkspaceDefaultMode === "isolated"
+                                  ? "project_primary"
+                                  : "isolated",
+                            })!
+                          )
+                        }
+                      >
+                        <span
+                          className={cn(
+                            "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
+                            executionWorkspaceDefaultMode === "isolated"
+                              ? "translate-x-4.5"
+                              : "translate-x-0.5"
+                          )}
+                        />
+                      </button>
+                    </div>
+
+                    <div className="border-t border-border/60 pt-2">
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 w-full py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                        onClick={() =>
+                          setExecutionWorkspaceAdvancedOpen((open) => !open)
+                        }
+                      >
+                        {executionWorkspaceAdvancedOpen
+                          ? "Hide advanced checkout settings"
+                          : "Show advanced checkout settings"}
+                      </button>
+                    </div>
+
+                    {executionWorkspaceAdvancedOpen && (
+                      <div className="space-y-3">
+                        <div className="text-xs text-muted-foreground">
+                          Host-managed implementation:{" "}
+                          <span className="text-foreground">Git worktree</span>
+                        </div>
+                        <div>
+                          <div className="mb-1 flex items-center gap-1.5">
+                            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <span>Base ref</span>
+                              <SaveIndicator
+                                state={fieldState(
+                                  "execution_workspace_base_ref"
+                                )}
+                              />
+                            </label>
+                          </div>
+                          <DraftInput
+                            value={executionWorkspaceStrategy.baseRef ?? ""}
+                            onCommit={(value) =>
+                              commitField("execution_workspace_base_ref", {
+                                ...updateExecutionWorkspacePolicy({
+                                  workspaceStrategy: {
+                                    ...executionWorkspaceStrategy,
+                                    type: "git_worktree",
+                                    baseRef: value || null,
+                                  },
+                                })!,
+                              })
+                            }
+                            immediate
+                            className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs font-mono outline-none"
+                            placeholder="origin/main"
+                          />
+                        </div>
+                        <div>
+                          <div className="mb-1 flex items-center gap-1.5">
+                            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <span>Branch template</span>
+                              <SaveIndicator
+                                state={fieldState(
+                                  "execution_workspace_branch_template"
+                                )}
+                              />
+                            </label>
+                          </div>
+                          <DraftInput
+                            value={
+                              executionWorkspaceStrategy.branchTemplate ?? ""
+                            }
+                            onCommit={(value) =>
+                              commitField(
+                                "execution_workspace_branch_template",
+                                {
+                                  ...updateExecutionWorkspacePolicy({
+                                    workspaceStrategy: {
+                                      ...executionWorkspaceStrategy,
+                                      type: "git_worktree",
+                                      branchTemplate: value || null,
+                                    },
+                                  })!,
+                                }
+                              )
+                            }
+                            immediate
+                            className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs font-mono outline-none"
+                            placeholder="{{issue.identifier}}-{{slug}}"
+                          />
+                        </div>
+                        <div>
+                          <div className="mb-1 flex items-center gap-1.5">
+                            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <span>Worktree parent dir</span>
+                              <SaveIndicator
+                                state={fieldState(
+                                  "execution_workspace_worktree_parent_dir"
+                                )}
+                              />
+                            </label>
+                          </div>
+                          <DraftInput
+                            value={
+                              executionWorkspaceStrategy.worktreeParentDir ?? ""
+                            }
+                            onCommit={(value) =>
+                              commitField(
+                                "execution_workspace_worktree_parent_dir",
+                                {
+                                  ...updateExecutionWorkspacePolicy({
+                                    workspaceStrategy: {
+                                      ...executionWorkspaceStrategy,
+                                      type: "git_worktree",
+                                      worktreeParentDir: value || null,
+                                    },
+                                  })!,
+                                }
+                              )
+                            }
+                            immediate
+                            className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs font-mono outline-none"
+                            placeholder=".paperclip/worktrees"
+                          />
+                        </div>
+                        <div>
+                          <div className="mb-1 flex items-center gap-1.5">
+                            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <span>Provision command</span>
+                              <SaveIndicator
+                                state={fieldState(
+                                  "execution_workspace_provision_command"
+                                )}
+                              />
+                            </label>
+                          </div>
+                          <DraftInput
+                            value={
+                              executionWorkspaceStrategy.provisionCommand ?? ""
+                            }
+                            onCommit={(value) =>
+                              commitField(
+                                "execution_workspace_provision_command",
+                                {
+                                  ...updateExecutionWorkspacePolicy({
+                                    workspaceStrategy: {
+                                      ...executionWorkspaceStrategy,
+                                      type: "git_worktree",
+                                      provisionCommand: value || null,
+                                    },
+                                  })!,
+                                }
+                              )
+                            }
+                            immediate
+                            className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs font-mono outline-none"
+                            placeholder="bash ./scripts/provision-worktree.sh"
+                          />
+                        </div>
+                        <div>
+                          <div className="mb-1 flex items-center gap-1.5">
+                            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <span>Teardown command</span>
+                              <SaveIndicator
+                                state={fieldState(
+                                  "execution_workspace_teardown_command"
+                                )}
+                              />
+                            </label>
+                          </div>
+                          <DraftInput
+                            value={
+                              executionWorkspaceStrategy.teardownCommand ?? ""
+                            }
+                            onCommit={(value) =>
+                              commitField(
+                                "execution_workspace_teardown_command",
+                                {
+                                  ...updateExecutionWorkspacePolicy({
+                                    workspaceStrategy: {
+                                      ...executionWorkspaceStrategy,
+                                      type: "git_worktree",
+                                      teardownCommand: value || null,
+                                    },
+                                  })!,
+                                }
+                              )
+                            }
+                            immediate
+                            className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs font-mono outline-none"
+                            placeholder="bash ./scripts/teardown-worktree.sh"
+                          />
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          Provision runs inside the derived worktree before
+                          agent execution. Teardown is stored here for future
+                          cleanup flows.
+                        </p>
+                      </div>
+                    )}
+                  </>
                 )}
-              </>
-            )}
-          </div>
-        </div>
+              </div>
+            </div>
           </>
         )}
-
       </div>
     </div>
   );

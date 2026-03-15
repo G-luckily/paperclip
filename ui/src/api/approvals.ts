@@ -4,7 +4,9 @@ import { api } from "./client";
 export const approvalsApi = {
   list: (companyId: string, status?: string) =>
     api.get<Approval[]>(
-      `/companies/${companyId}/approvals${status ? `?status=${encodeURIComponent(status)}` : ""}`,
+      `/companies/${companyId}/approvals${
+        status ? `?status=${encodeURIComponent(status)}` : ""
+      }`
     ),
   create: (companyId: string, data: Record<string, unknown>) =>
     api.post<Approval>(`/companies/${companyId}/approvals`, data),
@@ -17,7 +19,8 @@ export const approvalsApi = {
     api.post<Approval>(`/approvals/${id}/request-revision`, { decisionNote }),
   resubmit: (id: string, payload?: Record<string, unknown>) =>
     api.post<Approval>(`/approvals/${id}/resubmit`, { payload }),
-  listComments: (id: string) => api.get<ApprovalComment[]>(`/approvals/${id}/comments`),
+  listComments: (id: string) =>
+    api.get<ApprovalComment[]>(`/approvals/${id}/comments`),
   addComment: (id: string, body: string) =>
     api.post<ApprovalComment>(`/approvals/${id}/comments`, { body }),
   listIssues: (id: string) => api.get<Issue[]>(`/approvals/${id}/issues`),

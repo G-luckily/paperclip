@@ -120,3 +120,30 @@ export interface IssueAttachment {
   updatedAt: Date;
   contentPath: string;
 }
+
+export interface RecentCostEvent {
+  id: string;
+  createdAt: string;
+  adapter: string;
+  model: string;
+  costCents: number;
+}
+
+export interface BlockedRunSummary {
+  id: string;
+  createdAt: string;
+  agentName: string;
+  errorCode: "budget_exceeded" | "issue_budget_exceeded";
+}
+
+export interface IssueBudgetSummary {
+  issueId: string;
+  issueTitle: string;
+  issueIdentifier: string | null;
+  budgetCents: number;
+  spentCents: number;
+  status: "UNDER_LIMIT" | "OVER_LIMIT" | "UNCONFIGURED";
+  recentEvents: RecentCostEvent[];
+  blockedRuns: BlockedRunSummary[];
+}
+

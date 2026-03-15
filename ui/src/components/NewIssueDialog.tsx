@@ -1,4 +1,11 @@
-import { useState, useEffect, useRef, useCallback, useMemo, type ChangeEvent } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  type ChangeEvent,
+} from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDialog } from "../context/DialogContext";
 import { useCompany } from "../context/CompanyContext";
@@ -9,11 +16,12 @@ import { authApi } from "../api/auth";
 import { assetsApi } from "../api/assets";
 import { queryKeys } from "../lib/queryKeys";
 import { useProjectOrder } from "../hooks/useProjectOrder";
-import { getRecentAssigneeIds, sortAgentsByRecency, trackRecentAssignee } from "../lib/recent-assignees";
 import {
-  Dialog,
-  DialogContent,
-} from "@/components/ui/dialog";
+  getRecentAssigneeIds,
+  sortAgentsByRecency,
+  trackRecentAssignee,
+} from "../lib/recent-assignees";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -37,10 +45,22 @@ import {
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { extractProviderIdWithFallback } from "../lib/model-utils";
-import { issueStatusText, issueStatusTextDefault, priorityColor, priorityColorDefault } from "../lib/status-colors";
-import { MarkdownEditor, type MarkdownEditorRef, type MentionOption } from "./MarkdownEditor";
+import {
+  issueStatusText,
+  issueStatusTextDefault,
+  priorityColor,
+  priorityColorDefault,
+} from "../lib/status-colors";
+import {
+  MarkdownEditor,
+  type MarkdownEditorRef,
+  type MentionOption,
+} from "./MarkdownEditor";
 import { AgentIcon } from "./AgentIconPicker";
-import { InlineEntitySelector, type InlineEntityOption } from "./InlineEntitySelector";
+import {
+  InlineEntitySelector,
+  type InlineEntityOption,
+} from "./InlineEntitySelector";
 
 const DRAFT_KEY = "paperclip:issue-draft";
 const DEBOUNCE_MS = 800;
@@ -57,6 +77,25 @@ function getContrastTextColor(hexColor: string): string {
   return luminance > 0.5 ? "#000000" : "#ffffff";
 }
 
+type TaskRole =
+  | ""
+  | "firecrawl"
+  | "prompt"
+  | "pencil"
+  | "research"
+  | "code"
+  | "paperclip";
+
+const TASK_ROLE_OPTIONS: { value: TaskRole; label: string }[] = [
+  { value: "", label: "No role" },
+  { value: "paperclip", label: "paperclip" },
+  { value: "code", label: "code" },
+  { value: "research", label: "research" },
+  { value: "prompt", label: "prompt" },
+  { value: "firecrawl", label: "firecrawl" },
+  { value: "pencil", label: "pencil" },
+];
+
 interface IssueDraft {
   title: string;
   description: string;
@@ -65,12 +104,17 @@ interface IssueDraft {
   assigneeId: string;
   projectId: string;
   assigneeModelOverride: string;
+  taskRole: TaskRole;
   assigneeThinkingEffort: string;
   assigneeChrome: boolean;
   useIsolatedExecutionWorkspace: boolean;
 }
 
-const ISSUE_OVERRIDE_ADAPTER_TYPES = new Set(["claude_local", "codex_local", "opencode_local"]);
+const ISSUE_OVERRIDE_ADAPTER_TYPES = new Set([
+  "claude_local",
+  "codex_local",
+  "opencode_local",
+]);
 
 const ISSUE_THINKING_EFFORT_OPTIONS = {
   claude_local: [
@@ -150,18 +194,58 @@ function clearDraft() {
 }
 
 const statuses = [
-  { value: "backlog", label: "Backlog", color: issueStatusText.backlog ?? issueStatusTextDefault },
-  { value: "todo", label: "Todo", color: issueStatusText.todo ?? issueStatusTextDefault },
-  { value: "in_progress", label: "In Progress", color: issueStatusText.in_progress ?? issueStatusTextDefault },
-  { value: "in_review", label: "In Review", color: issueStatusText.in_review ?? issueStatusTextDefault },
-  { value: "done", label: "Done", color: issueStatusText.done ?? issueStatusTextDefault },
+  {
+    value: "backlog",
+    label: "Backlog",
+    color: issueStatusText.backlog ?? issueStatusTextDefault,
+  },
+  {
+    value: "todo",
+    label: "Todo",
+    color: issueStatusText.todo ?? issueStatusTextDefault,
+  },
+  {
+    value: "in_progress",
+    label: "In Progress",
+    color: issueStatusText.in_progress ?? issueStatusTextDefault,
+  },
+  {
+    value: "in_review",
+    label: "In Review",
+    color: issueStatusText.in_review ?? issueStatusTextDefault,
+  },
+  {
+    value: "done",
+    label: "Done",
+    color: issueStatusText.done ?? issueStatusTextDefault,
+  },
 ];
 
 const priorities = [
-  { value: "critical", label: "Critical", icon: AlertTriangle, color: priorityColor.critical ?? priorityColorDefault },
-  { value: "high", label: "High", icon: ArrowUp, color: priorityColor.high ?? priorityColorDefault },
-  { value: "medium", label: "Medium", icon: Minus, color: priorityColor.medium ?? priorityColorDefault },
-  { value: "low", label: "Low", icon: ArrowDown, color: priorityColor.low ?? priorityColorDefault },
+  {
+    value: "critical",
+    label: "Critical",
+    icon: AlertTriangle,
+    color: priorityColor.critical ?? priorityColorDefault,
+  },
+  {
+    value: "high",
+    label: "High",
+    icon: ArrowUp,
+    color: priorityColor.high ?? priorityColorDefault,
+  },
+  {
+    value: "medium",
+    label: "Medium",
+    icon: Minus,
+    color: priorityColor.medium ?? priorityColorDefault,
+  },
+  {
+    value: "low",
+    label: "Low",
+    icon: ArrowDown,
+    color: priorityColor.low ?? priorityColorDefault,
+  },
 ];
 
 export function NewIssueDialog() {
@@ -176,16 +260,19 @@ export function NewIssueDialog() {
   const [projectId, setProjectId] = useState("");
   const [assigneeOptionsOpen, setAssigneeOptionsOpen] = useState(false);
   const [assigneeModelOverride, setAssigneeModelOverride] = useState("");
+  const [taskRole, setTaskRole] = useState<TaskRole>("");
   const [assigneeThinkingEffort, setAssigneeThinkingEffort] = useState("");
   const [assigneeChrome, setAssigneeChrome] = useState(false);
-  const [useIsolatedExecutionWorkspace, setUseIsolatedExecutionWorkspace] = useState(false);
+  const [useIsolatedExecutionWorkspace, setUseIsolatedExecutionWorkspace] =
+    useState(false);
   const [expanded, setExpanded] = useState(false);
   const [dialogCompanyId, setDialogCompanyId] = useState<string | null>(null);
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const executionWorkspaceDefaultProjectId = useRef<string | null>(null);
 
   const effectiveCompanyId = dialogCompanyId ?? selectedCompanyId;
-  const dialogCompany = companies.find((c) => c.id === effectiveCompanyId) ?? selectedCompany;
+  const dialogCompany =
+    companies.find((c) => c.id === effectiveCompanyId) ?? selectedCompany;
 
   // Popover states
   const [statusOpen, setStatusOpen] = useState(false);
@@ -219,9 +306,11 @@ export function NewIssueDialog() {
     userId: currentUserId,
   });
 
-  const assigneeAdapterType = (agents ?? []).find((agent) => agent.id === assigneeId)?.adapterType ?? null;
+  const assigneeAdapterType =
+    (agents ?? []).find((agent) => agent.id === assigneeId)?.adapterType ??
+    null;
   const supportsAssigneeOverrides = Boolean(
-    assigneeAdapterType && ISSUE_OVERRIDE_ADAPTER_TYPES.has(assigneeAdapterType),
+    assigneeAdapterType && ISSUE_OVERRIDE_ADAPTER_TYPES.has(assigneeAdapterType)
   );
   const mentionOptions = useMemo<MentionOption[]>(() => {
     const options: MentionOption[] = [];
@@ -250,17 +339,27 @@ export function NewIssueDialog() {
   const { data: assigneeAdapterModels } = useQuery({
     queryKey:
       effectiveCompanyId && assigneeAdapterType
-        ? queryKeys.agents.adapterModels(effectiveCompanyId, assigneeAdapterType)
+        ? queryKeys.agents.adapterModels(
+            effectiveCompanyId,
+            assigneeAdapterType
+          )
         : ["agents", "none", "adapter-models", assigneeAdapterType ?? "none"],
-    queryFn: () => agentsApi.adapterModels(effectiveCompanyId!, assigneeAdapterType!),
-    enabled: Boolean(effectiveCompanyId) && newIssueOpen && supportsAssigneeOverrides,
+    queryFn: () =>
+      agentsApi.adapterModels(effectiveCompanyId!, assigneeAdapterType!),
+    enabled:
+      Boolean(effectiveCompanyId) && newIssueOpen && supportsAssigneeOverrides,
   });
 
   const createIssue = useMutation({
-    mutationFn: ({ companyId, ...data }: { companyId: string } & Record<string, unknown>) =>
+    mutationFn: ({
+      companyId,
+      ...data
+    }: { companyId: string } & Record<string, unknown>) =>
       issuesApi.create(companyId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.issues.list(effectiveCompanyId!) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.issues.list(effectiveCompanyId!),
+      });
       if (draftTimer.current) clearTimeout(draftTimer.current);
       clearDraft();
       reset();
@@ -276,15 +375,12 @@ export function NewIssueDialog() {
   });
 
   // Debounced draft saving
-  const scheduleSave = useCallback(
-    (draft: IssueDraft) => {
-      if (draftTimer.current) clearTimeout(draftTimer.current);
-      draftTimer.current = setTimeout(() => {
-        if (draft.title.trim()) saveDraft(draft);
-      }, DEBOUNCE_MS);
-    },
-    [],
-  );
+  const scheduleSave = useCallback((draft: IssueDraft) => {
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    draftTimer.current = setTimeout(() => {
+      if (draft.title.trim()) saveDraft(draft);
+    }, DEBOUNCE_MS);
+  }, []);
 
   // Save draft on meaningful changes
   useEffect(() => {
@@ -297,6 +393,7 @@ export function NewIssueDialog() {
       assigneeId,
       projectId,
       assigneeModelOverride,
+      taskRole,
       assigneeThinkingEffort,
       assigneeChrome,
       useIsolatedExecutionWorkspace,
@@ -309,6 +406,7 @@ export function NewIssueDialog() {
     assigneeId,
     projectId,
     assigneeModelOverride,
+    taskRole,
     assigneeThinkingEffort,
     assigneeChrome,
     useIsolatedExecutionWorkspace,
@@ -331,6 +429,9 @@ export function NewIssueDialog() {
       setProjectId(newIssueDefaults.projectId ?? "");
       setAssigneeId(newIssueDefaults.assigneeAgentId ?? "");
       setAssigneeModelOverride("");
+      setTaskRole("");
+      setTaskRole("");
+      setTaskRole("");
       setAssigneeThinkingEffort("");
       setAssigneeChrome(false);
       setUseIsolatedExecutionWorkspace(false);
@@ -342,15 +443,19 @@ export function NewIssueDialog() {
       setAssigneeId(newIssueDefaults.assigneeAgentId ?? draft.assigneeId);
       setProjectId(newIssueDefaults.projectId ?? draft.projectId);
       setAssigneeModelOverride(draft.assigneeModelOverride ?? "");
+      setTaskRole((draft.taskRole ?? "") as TaskRole);
       setAssigneeThinkingEffort(draft.assigneeThinkingEffort ?? "");
       setAssigneeChrome(draft.assigneeChrome ?? false);
-      setUseIsolatedExecutionWorkspace(draft.useIsolatedExecutionWorkspace ?? false);
+      setUseIsolatedExecutionWorkspace(
+        draft.useIsolatedExecutionWorkspace ?? false
+      );
     } else {
       setStatus(newIssueDefaults.status ?? "todo");
       setPriority(newIssueDefaults.priority ?? "");
       setProjectId(newIssueDefaults.projectId ?? "");
       setAssigneeId(newIssueDefaults.assigneeAgentId ?? "");
       setAssigneeModelOverride("");
+      setTaskRole("");
       setAssigneeThinkingEffort("");
       setAssigneeChrome(false);
       setUseIsolatedExecutionWorkspace(false);
@@ -361,6 +466,7 @@ export function NewIssueDialog() {
     if (!supportsAssigneeOverrides) {
       setAssigneeOptionsOpen(false);
       setAssigneeModelOverride("");
+      setTaskRole("");
       setAssigneeThinkingEffort("");
       setAssigneeChrome(false);
       return;
@@ -370,9 +476,13 @@ export function NewIssueDialog() {
       assigneeAdapterType === "codex_local"
         ? ISSUE_THINKING_EFFORT_OPTIONS.codex_local
         : assigneeAdapterType === "opencode_local"
-          ? ISSUE_THINKING_EFFORT_OPTIONS.opencode_local
-          : ISSUE_THINKING_EFFORT_OPTIONS.claude_local;
-    if (!validThinkingValues.some((option) => option.value === assigneeThinkingEffort)) {
+        ? ISSUE_THINKING_EFFORT_OPTIONS.opencode_local
+        : ISSUE_THINKING_EFFORT_OPTIONS.claude_local;
+    if (
+      !validThinkingValues.some(
+        (option) => option.value === assigneeThinkingEffort
+      )
+    ) {
       setAssigneeThinkingEffort("");
     }
   }, [supportsAssigneeOverrides, assigneeAdapterType, assigneeThinkingEffort]);
@@ -427,7 +537,9 @@ export function NewIssueDialog() {
       thinkingEffortOverride: assigneeThinkingEffort,
       chrome: assigneeChrome,
     });
-    const selectedProject = orderedProjects.find((project) => project.id === projectId);
+    const selectedProject = orderedProjects.find(
+      (project) => project.id === projectId
+    );
     const executionWorkspacePolicy = SHOW_EXPERIMENTAL_ISSUE_WORKTREE_UI
       ? selectedProject?.executionWorkspacePolicy
       : null;
@@ -439,13 +551,19 @@ export function NewIssueDialog() {
     createIssue.mutate({
       companyId: effectiveCompanyId,
       title: title.trim(),
-      description: description.trim() || undefined,
       status,
       priority: priority || "medium",
       ...(assigneeId ? { assigneeAgentId: assigneeId } : {}),
       ...(projectId ? { projectId } : {}),
       ...(assigneeAdapterOverrides ? { assigneeAdapterOverrides } : {}),
       ...(executionWorkspaceSettings ? { executionWorkspaceSettings } : {}),
+      ...(taskRole
+        ? {
+            description: `${description.trim() || ""}${
+              description.trim() ? "\n\n" : ""
+            }role: ${taskRole}`,
+          }
+        : { description: description.trim() || undefined }),
     });
   }
 
@@ -472,40 +590,49 @@ export function NewIssueDialog() {
   }
 
   const hasDraft = title.trim().length > 0 || description.trim().length > 0;
-  const currentStatus = statuses.find((s) => s.value === status) ?? statuses[1]!;
+  const currentStatus =
+    statuses.find((s) => s.value === status) ?? statuses[1]!;
   const currentPriority = priorities.find((p) => p.value === priority);
   const currentAssignee = (agents ?? []).find((a) => a.id === assigneeId);
-  const currentProject = orderedProjects.find((project) => project.id === projectId);
-  const currentProjectExecutionWorkspacePolicy = SHOW_EXPERIMENTAL_ISSUE_WORKTREE_UI
-    ? currentProject?.executionWorkspacePolicy ?? null
-    : null;
-  const currentProjectSupportsExecutionWorkspace = Boolean(currentProjectExecutionWorkspacePolicy?.enabled);
+  const currentProject = orderedProjects.find(
+    (project) => project.id === projectId
+  );
+  const currentProjectExecutionWorkspacePolicy =
+    SHOW_EXPERIMENTAL_ISSUE_WORKTREE_UI
+      ? currentProject?.executionWorkspacePolicy ?? null
+      : null;
+  const currentProjectSupportsExecutionWorkspace = Boolean(
+    currentProjectExecutionWorkspacePolicy?.enabled
+  );
   const assigneeOptionsTitle =
     assigneeAdapterType === "claude_local"
       ? "Claude options"
       : assigneeAdapterType === "codex_local"
-        ? "Codex options"
-        : assigneeAdapterType === "opencode_local"
-          ? "OpenCode options"
-        : "Agent options";
+      ? "Codex options"
+      : assigneeAdapterType === "opencode_local"
+      ? "OpenCode options"
+      : "Agent options";
   const thinkingEffortOptions =
     assigneeAdapterType === "codex_local"
       ? ISSUE_THINKING_EFFORT_OPTIONS.codex_local
       : assigneeAdapterType === "opencode_local"
-        ? ISSUE_THINKING_EFFORT_OPTIONS.opencode_local
+      ? ISSUE_THINKING_EFFORT_OPTIONS.opencode_local
       : ISSUE_THINKING_EFFORT_OPTIONS.claude_local;
-  const recentAssigneeIds = useMemo(() => getRecentAssigneeIds(), [newIssueOpen]);
+  const recentAssigneeIds = useMemo(
+    () => getRecentAssigneeIds(),
+    [newIssueOpen]
+  );
   const assigneeOptions = useMemo<InlineEntityOption[]>(
     () =>
       sortAgentsByRecency(
         (agents ?? []).filter((agent) => agent.status !== "terminated"),
-        recentAssigneeIds,
+        recentAssigneeIds
       ).map((agent) => ({
         id: agent.id,
         label: agent.name,
         searchText: `${agent.name} ${agent.role} ${agent.title ?? ""}`,
       })),
-    [agents, recentAssigneeIds],
+    [agents, recentAssigneeIds]
   );
   const projectOptions = useMemo<InlineEntityOption[]>(
     () =>
@@ -514,19 +641,32 @@ export function NewIssueDialog() {
         label: project.name,
         searchText: project.description ?? "",
       })),
-    [orderedProjects],
+    [orderedProjects]
   );
 
-  const handleProjectChange = useCallback((nextProjectId: string) => {
-    setProjectId(nextProjectId);
-    const nextProject = orderedProjects.find((project) => project.id === nextProjectId);
-    const policy = SHOW_EXPERIMENTAL_ISSUE_WORKTREE_UI ? nextProject?.executionWorkspacePolicy : null;
-    executionWorkspaceDefaultProjectId.current = nextProjectId || null;
-    setUseIsolatedExecutionWorkspace(Boolean(policy?.enabled && policy.defaultMode === "isolated"));
-  }, [orderedProjects]);
+  const handleProjectChange = useCallback(
+    (nextProjectId: string) => {
+      setProjectId(nextProjectId);
+      const nextProject = orderedProjects.find(
+        (project) => project.id === nextProjectId
+      );
+      const policy = SHOW_EXPERIMENTAL_ISSUE_WORKTREE_UI
+        ? nextProject?.executionWorkspacePolicy
+        : null;
+      executionWorkspaceDefaultProjectId.current = nextProjectId || null;
+      setUseIsolatedExecutionWorkspace(
+        Boolean(policy?.enabled && policy.defaultMode === "isolated")
+      );
+    },
+    [orderedProjects]
+  );
 
   useEffect(() => {
-    if (!newIssueOpen || !projectId || executionWorkspaceDefaultProjectId.current === projectId) {
+    if (
+      !newIssueOpen ||
+      !projectId ||
+      executionWorkspaceDefaultProjectId.current === projectId
+    ) {
       return;
     }
     const project = orderedProjects.find((entry) => entry.id === projectId);
@@ -535,29 +675,26 @@ export function NewIssueDialog() {
     setUseIsolatedExecutionWorkspace(
       Boolean(
         SHOW_EXPERIMENTAL_ISSUE_WORKTREE_UI &&
-        project.executionWorkspacePolicy?.enabled &&
-        project.executionWorkspacePolicy.defaultMode === "isolated",
-      ),
+          project.executionWorkspacePolicy?.enabled &&
+          project.executionWorkspacePolicy.defaultMode === "isolated"
+      )
     );
   }, [newIssueOpen, orderedProjects, projectId]);
-  const modelOverrideOptions = useMemo<InlineEntityOption[]>(
-    () => {
-      return [...(assigneeAdapterModels ?? [])]
-        .sort((a, b) => {
-          const providerA = extractProviderIdWithFallback(a.id);
-          const providerB = extractProviderIdWithFallback(b.id);
-          const byProvider = providerA.localeCompare(providerB);
-          if (byProvider !== 0) return byProvider;
-          return a.id.localeCompare(b.id);
-        })
-        .map((model) => ({
-          id: model.id,
-          label: model.label,
-          searchText: `${model.id} ${extractProviderIdWithFallback(model.id)}`,
-        }));
-    },
-    [assigneeAdapterModels],
-  );
+  const modelOverrideOptions = useMemo<InlineEntityOption[]>(() => {
+    return [...(assigneeAdapterModels ?? [])]
+      .sort((a, b) => {
+        const providerA = extractProviderIdWithFallback(a.id);
+        const providerB = extractProviderIdWithFallback(b.id);
+        const byProvider = providerA.localeCompare(providerB);
+        if (byProvider !== 0) return byProvider;
+        return a.id.localeCompare(b.id);
+      })
+      .map((model) => ({
+        id: model.id,
+        label: model.label,
+        searchText: `${model.id} ${extractProviderIdWithFallback(model.id)}`,
+      }));
+  }, [assigneeAdapterModels]);
 
   return (
     <Dialog
@@ -570,10 +707,8 @@ export function NewIssueDialog() {
         showCloseButton={false}
         aria-describedby={undefined}
         className={cn(
-          "p-0 gap-0 flex flex-col max-h-[calc(100dvh-2rem)]",
-          expanded
-            ? "sm:max-w-2xl h-[calc(100dvh-2rem)]"
-            : "sm:max-w-lg"
+          "glass-panel p-0 gap-0 flex flex-col max-h-[calc(100dvh-2rem)] border-border/80 shadow-[0_24px_48px_rgba(0,0,0,0.12)] overflow-hidden",
+          expanded ? "sm:max-w-2xl h-[calc(100dvh-2rem)]" : "sm:max-w-lg"
         )}
         onKeyDown={handleKeyDown}
         onPointerDownOutside={(event) => {
@@ -583,7 +718,8 @@ export function NewIssueDialog() {
           // touch events on popover content get their default prevented — which
           // kills scroll gesture recognition on mobile.  Telling Radix "this
           // event is handled" skips that preventDefault, restoring touch scroll.
-          const target = event.detail.originalEvent.target as HTMLElement | null;
+          const target = event.detail.originalEvent
+            .target as HTMLElement | null;
           if (target?.closest("[data-radix-popper-content-wrapper]")) {
             event.preventDefault();
           }
@@ -597,7 +733,7 @@ export function NewIssueDialog() {
                 <button
                   className={cn(
                     "px-1.5 py-0.5 rounded text-xs font-semibold cursor-pointer hover:opacity-80 transition-opacity",
-                    !dialogCompany?.brandColor && "bg-muted",
+                    !dialogCompany?.brandColor && "bg-muted"
                   )}
                   style={
                     dialogCompany?.brandColor
@@ -612,41 +748,43 @@ export function NewIssueDialog() {
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-48 p-1" align="start">
-                {companies.filter((c) => c.status !== "archived").map((c) => (
-                  <button
-                    key={c.id}
-                    className={cn(
-                      "flex items-center gap-2 w-full px-2 py-1.5 text-xs rounded hover:bg-accent/50",
-                      c.id === effectiveCompanyId && "bg-accent",
-                    )}
-                    onClick={() => {
-                      handleCompanyChange(c.id);
-                      setCompanyOpen(false);
-                    }}
-                  >
-                    <span
+                {companies
+                  .filter((c) => c.status !== "archived")
+                  .map((c) => (
+                    <button
+                      key={c.id}
                       className={cn(
-                        "px-1 py-0.5 rounded text-[10px] font-semibold leading-none",
-                        !c.brandColor && "bg-muted",
+                        "flex items-center gap-2 w-full px-2 py-1.5 text-xs rounded hover:bg-accent/50",
+                        c.id === effectiveCompanyId && "bg-accent"
                       )}
-                      style={
-                        c.brandColor
-                          ? {
-                              backgroundColor: c.brandColor,
-                              color: getContrastTextColor(c.brandColor),
-                            }
-                          : undefined
-                      }
+                      onClick={() => {
+                        handleCompanyChange(c.id);
+                        setCompanyOpen(false);
+                      }}
                     >
-                      {c.name.slice(0, 3).toUpperCase()}
-                    </span>
-                    <span className="truncate">{c.name}</span>
-                  </button>
-                ))}
+                      <span
+                        className={cn(
+                          "px-1 py-0.5 rounded text-[10px] font-semibold leading-none",
+                          !c.brandColor && "bg-muted"
+                        )}
+                        style={
+                          c.brandColor
+                            ? {
+                                backgroundColor: c.brandColor,
+                                color: getContrastTextColor(c.brandColor),
+                              }
+                            : undefined
+                        }
+                      >
+                        {c.name.slice(0, 3).toUpperCase()}
+                      </span>
+                      <span className="truncate">{c.name}</span>
+                    </button>
+                  ))}
               </PopoverContent>
             </Popover>
             <span className="text-muted-foreground/60">&rsaquo;</span>
-            <span>New issue</span>
+            <span>新建任务</span>
           </div>
           <div className="flex items-center gap-1">
             <Button
@@ -655,7 +793,11 @@ export function NewIssueDialog() {
               className="text-muted-foreground"
               onClick={() => setExpanded(!expanded)}
             >
-              {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              {expanded ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
             </Button>
             <Button
               variant="ghost"
@@ -672,7 +814,7 @@ export function NewIssueDialog() {
         <div className="px-4 pt-4 pb-2 shrink-0">
           <textarea
             className="w-full text-lg font-semibold bg-transparent outline-none resize-none overflow-hidden placeholder:text-muted-foreground/50"
-            placeholder="Issue title"
+            placeholder="任务标题"
             rows={1}
             value={title}
             onChange={(e) => {
@@ -696,52 +838,64 @@ export function NewIssueDialog() {
 
         <div className="px-4 pb-2 shrink-0">
           <div className="overflow-x-auto overscroll-x-contain">
-            <div className="inline-flex items-center gap-2 text-sm text-muted-foreground flex-wrap sm:flex-nowrap sm:min-w-max">
-              <span>For</span>
+            <div className="inline-flex items-center gap-2 text-sm text-foreground/80 flex-wrap sm:flex-nowrap sm:min-w-max">
+              <span>分配给</span>
               <InlineEntitySelector
                 ref={assigneeSelectorRef}
                 value={assigneeId}
                 options={assigneeOptions}
-                placeholder="Assignee"
+                placeholder="承办人"
                 disablePortal
-                noneLabel="No assignee"
-                searchPlaceholder="Search assignees..."
-                emptyMessage="No assignees found."
-                onChange={(id) => { if (id) trackRecentAssignee(id); setAssigneeId(id); }}
+                noneLabel="无承办人"
+                searchPlaceholder="搜索承办人..."
+                emptyMessage="未找到承办人。"
+                onChange={(id) => {
+                  if (id) trackRecentAssignee(id);
+                  setAssigneeId(id);
+                }}
                 onConfirm={() => {
                   projectSelectorRef.current?.focus();
                 }}
                 renderTriggerValue={(option) =>
                   option && currentAssignee ? (
                     <>
-                      <AgentIcon icon={currentAssignee.icon} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      <AgentIcon
+                        icon={currentAssignee.icon}
+                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                      />
                       <span className="truncate">{option.label}</span>
                     </>
                   ) : (
-                    <span className="text-muted-foreground">Assignee</span>
+                    <span className="text-foreground/80">承办人</span>
                   )
                 }
                 renderOption={(option) => {
-                  if (!option.id) return <span className="truncate">{option.label}</span>;
-                  const assignee = (agents ?? []).find((agent) => agent.id === option.id);
+                  if (!option.id)
+                    return <span className="truncate">{option.label}</span>;
+                  const assignee = (agents ?? []).find(
+                    (agent) => agent.id === option.id
+                  );
                   return (
                     <>
-                      <AgentIcon icon={assignee?.icon} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      <AgentIcon
+                        icon={assignee?.icon}
+                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                      />
                       <span className="truncate">{option.label}</span>
                     </>
                   );
                 }}
               />
-              <span>in</span>
+              <span className="text-muted-foreground/50">所属</span>
               <InlineEntitySelector
                 ref={projectSelectorRef}
                 value={projectId}
                 options={projectOptions}
-                placeholder="Project"
+                placeholder="所属项目"
                 disablePortal
-                noneLabel="No project"
-                searchPlaceholder="Search projects..."
-                emptyMessage="No projects found."
+                noneLabel="无项目"
+                searchPlaceholder="搜索项目..."
+                emptyMessage="未找到项目。"
                 onChange={handleProjectChange}
                 onConfirm={() => {
                   descriptionEditorRef.current?.focus();
@@ -751,17 +905,22 @@ export function NewIssueDialog() {
                     <>
                       <span
                         className="h-3.5 w-3.5 shrink-0 rounded-sm"
-                        style={{ backgroundColor: currentProject.color ?? "#6366f1" }}
+                        style={{
+                          backgroundColor: currentProject.color ?? "#6366f1",
+                        }}
                       />
                       <span className="truncate">{option.label}</span>
                     </>
                   ) : (
-                    <span className="text-muted-foreground">Project</span>
+                    <span className="text-foreground/80">所属项目</span>
                   )
                 }
                 renderOption={(option) => {
-                  if (!option.id) return <span className="truncate">{option.label}</span>;
-                  const project = orderedProjects.find((item) => item.id === option.id);
+                  if (!option.id)
+                    return <span className="truncate">{option.label}</span>;
+                  const project = orderedProjects.find(
+                    (item) => item.id === option.id
+                  );
                   return (
                     <>
                       <span
@@ -781,23 +940,30 @@ export function NewIssueDialog() {
           <div className="px-4 pb-2 shrink-0">
             <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">
               <div className="space-y-0.5">
-                <div className="text-xs font-medium">Use isolated issue checkout</div>
+                <div className="text-xs font-medium">
+                  Use isolated issue checkout
+                </div>
                 <div className="text-[11px] text-muted-foreground">
-                  Create an issue-specific execution workspace instead of using the project's primary checkout.
+                  Create an issue-specific execution workspace instead of using
+                  the project's primary checkout.
                 </div>
               </div>
               <button
                 className={cn(
                   "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-                  useIsolatedExecutionWorkspace ? "bg-green-600" : "bg-muted",
+                  useIsolatedExecutionWorkspace ? "bg-green-600" : "bg-muted"
                 )}
-                onClick={() => setUseIsolatedExecutionWorkspace((value) => !value)}
+                onClick={() =>
+                  setUseIsolatedExecutionWorkspace((value) => !value)
+                }
                 type="button"
               >
                 <span
                   className={cn(
                     "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
-                    useIsolatedExecutionWorkspace ? "translate-x-4.5" : "translate-x-0.5",
+                    useIsolatedExecutionWorkspace
+                      ? "translate-x-4.5"
+                      : "translate-x-0.5"
                   )}
                 />
               </button>
@@ -811,7 +977,11 @@ export function NewIssueDialog() {
               className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
               onClick={() => setAssigneeOptionsOpen((open) => !open)}
             >
-              {assigneeOptionsOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+              {assigneeOptionsOpen ? (
+                <ChevronDown className="h-3 w-3" />
+              ) : (
+                <ChevronRight className="h-3 w-3" />
+              )}
               {assigneeOptionsTitle}
             </button>
             {assigneeOptionsOpen && (
@@ -830,7 +1000,9 @@ export function NewIssueDialog() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <div className="text-xs text-muted-foreground">Thinking effort</div>
+                  <div className="text-xs text-muted-foreground">
+                    Thinking effort
+                  </div>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {thinkingEffortOptions.map((option) => (
                       <button
@@ -848,7 +1020,9 @@ export function NewIssueDialog() {
                 </div>
                 {assigneeAdapterType === "claude_local" && (
                   <div className="flex items-center justify-between rounded-md border border-border px-2 py-1.5">
-                    <div className="text-xs text-muted-foreground">Enable Chrome (--chrome)</div>
+                    <div className="text-xs text-muted-foreground">
+                      Enable Chrome (--chrome)
+                    </div>
                     <button
                       className={cn(
                         "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
@@ -871,15 +1045,23 @@ export function NewIssueDialog() {
         )}
 
         {/* Description */}
-        <div className={cn("px-4 pb-2 overflow-y-auto min-h-0 border-t border-border/60 pt-3", expanded ? "flex-1" : "")}>
+        <div
+          className={cn(
+            "px-4 pb-2 overflow-y-auto min-h-0 border-t border-border/60 pt-3",
+            expanded ? "flex-1" : ""
+          )}
+        >
           <MarkdownEditor
             ref={descriptionEditorRef}
             value={description}
             onChange={setDescription}
-            placeholder="Add description..."
+            placeholder="添加详细描述..."
             bordered={false}
             mentions={mentionOptions}
-            contentClassName={cn("text-sm text-muted-foreground pb-12", expanded ? "min-h-[220px]" : "min-h-[120px]")}
+            contentClassName={cn(
+              "text-sm text-muted-foreground pb-12",
+              expanded ? "min-h-[220px]" : "min-h-[120px]"
+            )}
             imageUploadHandler={async (file) => {
               const asset = await uploadDescriptionImage.mutateAsync(file);
               return asset.contentPath;
@@ -905,7 +1087,10 @@ export function NewIssueDialog() {
                     "flex items-center gap-2 w-full px-2 py-1.5 text-xs rounded hover:bg-accent/50",
                     s.value === status && "bg-accent"
                   )}
-                  onClick={() => { setStatus(s.value); setStatusOpen(false); }}
+                  onClick={() => {
+                    setStatus(s.value);
+                    setStatusOpen(false);
+                  }}
                 >
                   <CircleDot className={cn("h-3 w-3", s.color)} />
                   {s.label}
@@ -920,13 +1105,15 @@ export function NewIssueDialog() {
               <button className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-accent/50 transition-colors">
                 {currentPriority ? (
                   <>
-                    <currentPriority.icon className={cn("h-3 w-3", currentPriority.color)} />
+                    <currentPriority.icon
+                      className={cn("h-3 w-3", currentPriority.color)}
+                    />
                     {currentPriority.label}
                   </>
                 ) : (
                   <>
                     <Minus className="h-3 w-3 text-muted-foreground" />
-                    Priority
+                    <span className="text-foreground/80">优先级</span>
                   </>
                 )}
               </button>
@@ -939,7 +1126,10 @@ export function NewIssueDialog() {
                     "flex items-center gap-2 w-full px-2 py-1.5 text-xs rounded hover:bg-accent/50",
                     p.value === priority && "bg-accent"
                   )}
-                  onClick={() => { setPriority(p.value); setPriorityOpen(false); }}
+                  onClick={() => {
+                    setPriority(p.value);
+                    setPriorityOpen(false);
+                  }}
                 >
                   <p.icon className={cn("h-3 w-3", p.color)} />
                   {p.label}
@@ -948,10 +1138,33 @@ export function NewIssueDialog() {
             </PopoverContent>
           </Popover>
 
-          {/* Labels chip (placeholder) */}
-          <button className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-accent/50 transition-colors text-muted-foreground">
+          {/* Task role chip */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-accent/50 transition-colors">
+                <Tag className="h-3 w-3" />
+                <span className="text-foreground/80">{taskRole || "任务职能"}</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-44 p-1" align="start">
+              {TASK_ROLE_OPTIONS.map((roleOption) => (
+                <button
+                  key={roleOption.value || "none"}
+                  className={cn(
+                    "flex items-center gap-2 w-full px-2 py-1.5 text-xs rounded hover:bg-accent/50",
+                    roleOption.value === taskRole && "bg-accent"
+                  )}
+                  onClick={() => setTaskRole(roleOption.value)}
+                >
+                  {roleOption.label}
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
+
+          <button className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-accent/50 transition-colors text-foreground/80">
             <Tag className="h-3 w-3" />
-            Labels
+            标签
           </button>
 
           {/* Attach image chip */}
@@ -963,12 +1176,12 @@ export function NewIssueDialog() {
             onChange={handleAttachImage}
           />
           <button
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-accent/50 transition-colors text-muted-foreground"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-accent/50 transition-colors text-foreground/80"
             onClick={() => attachInputRef.current?.click()}
             disabled={uploadDescriptionImage.isPending}
           >
             <Paperclip className="h-3 w-3" />
-            {uploadDescriptionImage.isPending ? "Uploading..." : "Image"}
+            {uploadDescriptionImage.isPending ? "上传中..." : "图片"}
           </button>
 
           {/* More (dates) */}
@@ -1000,14 +1213,14 @@ export function NewIssueDialog() {
             onClick={discardDraft}
             disabled={!hasDraft && !loadDraft()}
           >
-            Discard Draft
+            丢弃草稿
           </Button>
           <Button
             size="sm"
             disabled={!title.trim() || createIssue.isPending}
             onClick={handleSubmit}
           >
-            {createIssue.isPending ? "Creating..." : "Create Issue"}
+            {createIssue.isPending ? "创建中..." : "创建任务"}
           </Button>
         </div>
       </DialogContent>

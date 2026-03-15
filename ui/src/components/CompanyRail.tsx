@@ -36,7 +36,9 @@ function getStoredOrder(): string[] {
   try {
     const raw = localStorage.getItem(ORDER_STORAGE_KEY);
     if (raw) return JSON.parse(raw);
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   return [];
 }
 
@@ -96,7 +98,13 @@ function SortableCompanyItem({
   };
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="overflow-visible">
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className="overflow-visible"
+    >
       <Tooltip delayDuration={300}>
         <TooltipTrigger asChild>
           <a
@@ -110,14 +118,15 @@ function SortableCompanyItem({
             {/* Selection indicator pill */}
             <div
               className={cn(
-                "absolute left-[-14px] w-1 rounded-r-full bg-foreground transition-[height] duration-150",
-                isSelected
-                  ? "h-5"
-                  : "h-0 group-hover:h-2"
+                "absolute left-[-14px] w-1 rounded-r-full bg-primary transition-[height] duration-150",
+                isSelected ? "h-5" : "h-0 group-hover:h-2"
               )}
             />
             <div
-              className={cn("relative overflow-visible transition-transform duration-150", isDragging && "scale-105")}
+              className={cn(
+                "relative overflow-visible transition-transform duration-150",
+                isDragging && "scale-105"
+              )}
             >
               <CompanyPatternIcon
                 companyName={company.name}
@@ -126,7 +135,7 @@ function SortableCompanyItem({
                   isSelected
                     ? "rounded-[14px]"
                     : "rounded-[22px] group-hover:rounded-[14px]",
-                  isDragging && "shadow-lg",
+                  isDragging && "shadow-lg"
                 )}
               />
               {hasLiveAgents && (
@@ -156,9 +165,12 @@ export function CompanyRail() {
   const { openOnboarding } = useDialog();
   const sidebarCompanies = useMemo(
     () => companies.filter((company) => company.status !== "archived"),
-    [companies],
+    [companies]
   );
-  const companyIds = useMemo(() => sidebarCompanies.map((company) => company.id), [sidebarCompanies]);
+  const companyIds = useMemo(
+    () => sidebarCompanies.map((company) => company.id),
+    [sidebarCompanies]
+  );
 
   const liveRunsQueries = useQueries({
     queries: companyIds.map((companyId) => ({
@@ -212,7 +224,9 @@ export function CompanyRail() {
       try {
         const ids: string[] = e.newValue ? JSON.parse(e.newValue) : [];
         setOrderedIds(ids);
-      } catch { /* ignore malformed data */ }
+      } catch {
+        /* ignore malformed data */
+      }
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
@@ -261,14 +275,20 @@ export function CompanyRail() {
   );
 
   return (
-    <div className="flex flex-col items-center w-[72px] shrink-0 h-full bg-background border-r border-border">
+    <div className="relative flex h-full w-[72px] shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(29,78,216,0.04),transparent_40%)] dark:bg-[radial-gradient(circle_at_50%_0%,rgba(58,105,240,0.06),transparent_40%)]" />
       {/* Paperclip icon - aligned with top sections (implied line, no visible border) */}
-      <div className="flex items-center justify-center h-12 w-full shrink-0">
-        <Paperclip className="h-5 w-5 text-foreground" />
+      <div className="relative z-[1] flex h-14 w-full shrink-0 flex-col items-center justify-center gap-1">
+        <div className="flex h-9 w-9 items-center justify-center rounded-2xl border border-sidebar-border bg-sidebar-accent/50 shadow-sm">
+          <Paperclip className="h-4.5 w-4.5 text-muted-foreground" />
+        </div>
+        <span className="text-[8px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          OS
+        </span>
       </div>
 
       {/* Company list */}
-      <div className="flex-1 flex flex-col items-center gap-2 py-3 w-full overflow-y-auto overflow-x-hidden scrollbar-none">
+      <div className="relative z-[1] flex flex-1 w-full flex-col items-center gap-2 overflow-y-auto overflow-x-hidden py-3 scrollbar-none">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -283,8 +303,12 @@ export function CompanyRail() {
                 key={company.id}
                 company={company}
                 isSelected={company.id === selectedCompanyId}
-                hasLiveAgents={hasLiveAgentsByCompanyId.get(company.id) ?? false}
-                hasUnreadInbox={hasUnreadInboxByCompanyId.get(company.id) ?? false}
+                hasLiveAgents={
+                  hasLiveAgentsByCompanyId.get(company.id) ?? false
+                }
+                hasUnreadInbox={
+                  hasUnreadInboxByCompanyId.get(company.id) ?? false
+                }
                 onSelect={() => setSelectedCompanyId(company.id)}
               />
             ))}
@@ -293,15 +317,15 @@ export function CompanyRail() {
       </div>
 
       {/* Separator before add button */}
-      <div className="w-8 h-px bg-border mx-auto shrink-0" />
+      <div className="relative z-[1] mx-auto h-px w-8 shrink-0 bg-sidebar-border" />
 
       {/* Add company button */}
-      <div className="flex items-center justify-center py-2 shrink-0">
+      <div className="relative z-[1] flex shrink-0 items-center justify-center py-2">
         <Tooltip delayDuration={300}>
           <TooltipTrigger asChild>
             <button
               onClick={() => openOnboarding()}
-              className="flex items-center justify-center w-11 h-11 rounded-[22px] hover:rounded-[14px] border-2 border-dashed border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground transition-[border-color,color,border-radius] duration-150"
+              className="flex h-11 w-11 items-center justify-center rounded-[22px] border-2 border-dashed border-sidebar-border text-muted-foreground transition-all duration-150 hover:rounded-[14px] hover:border-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
               aria-label="Add company"
             >
               <Plus className="h-5 w-5" />
@@ -311,6 +335,9 @@ export function CompanyRail() {
             <p>Add company</p>
           </TooltipContent>
         </Tooltip>
+      </div>
+      <div className="relative z-[1] pb-2 text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+        {orderedCompanies.length} Co
       </div>
     </div>
   );

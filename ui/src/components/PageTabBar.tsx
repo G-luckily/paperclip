@@ -14,7 +14,12 @@ interface PageTabBarProps {
   align?: "center" | "start";
 }
 
-export function PageTabBar({ items, value, onValueChange, align = "center" }: PageTabBarProps) {
+export function PageTabBar({
+  items,
+  value,
+  onValueChange,
+  align = "center",
+}: PageTabBarProps) {
   const { isMobile } = useSidebar();
 
   if (isMobile && value !== undefined && onValueChange) {
@@ -22,7 +27,7 @@ export function PageTabBar({ items, value, onValueChange, align = "center" }: Pa
       <select
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
-        className="h-9 rounded-md border border-border bg-background px-2 py-1 text-base focus:outline-none focus:ring-1 focus:ring-ring"
+        className="h-9 rounded-full border border-border bg-background px-3 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
       >
         {items.map((item) => (
           <option key={item.value} value={item.value}>
@@ -34,9 +39,21 @@ export function PageTabBar({ items, value, onValueChange, align = "center" }: Pa
   }
 
   return (
-    <TabsList variant="line" className={align === "start" ? "justify-start" : undefined}>
+    <TabsList
+      variant="line"
+      className={[
+        "rounded-full border border-border bg-muted/50 p-1 shadow-inner",
+        align === "start" ? "justify-start" : "",
+      ]
+        .join(" ")
+        .trim()}
+    >
       {items.map((item) => (
-        <TabsTrigger key={item.value} value={item.value}>
+        <TabsTrigger
+          key={item.value}
+          value={item.value}
+          className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-muted-foreground transition-all duration-150 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-border hover:text-foreground"
+        >
           {item.label}
         </TabsTrigger>
       ))}

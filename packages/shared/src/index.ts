@@ -23,6 +23,12 @@ export {
   WAKEUP_TRIGGER_DETAILS,
   WAKEUP_REQUEST_STATUSES,
   LIVE_EVENT_TYPES,
+  EXECUTION_TASK_STATUSES,
+  CORE_EXECUTION_AGENT_NAMES,
+  SPECIALIST_AGENT_NAMES,
+  EXECUTION_SKILLS,
+  EXECUTION_WORKFLOWS,
+  EXECUTION_ORG_LAYERS,
   PRINCIPAL_TYPES,
   MEMBERSHIP_STATUSES,
   INSTANCE_USER_ROLES,
@@ -31,6 +37,7 @@ export {
   JOIN_REQUEST_TYPES,
   JOIN_REQUEST_STATUSES,
   PERMISSION_KEYS,
+  COST_TIERS,
   type CompanyStatus,
   type DeploymentMode,
   type DeploymentExposure,
@@ -53,6 +60,12 @@ export {
   type WakeupTriggerDetail,
   type WakeupRequestStatus,
   type LiveEventType,
+  type ExecutionTaskStatus,
+  type CoreExecutionAgentName,
+  type SpecialistAgentName,
+  type ExecutionSkillName,
+  type ExecutionWorkflowName,
+  type ExecutionOrgLayer,
   type PrincipalType,
   type MembershipStatus,
   type InstanceUserRole,
@@ -61,6 +74,7 @@ export {
   type JoinRequestType,
   type JoinRequestStatus,
   type PermissionKey,
+  type CostTier,
 } from "./constants.js";
 
 export type {
@@ -73,6 +87,8 @@ export type {
   AdapterEnvironmentTestStatus,
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestResult,
+  BudgetStatus,
+  AgentBudgetSummary,
   AssetImage,
   Project,
   ProjectGoalRef,
@@ -88,12 +104,16 @@ export type {
   IssueComment,
   IssueAttachment,
   IssueLabel,
+  IssueBudgetSummary,
+  RecentCostEvent,
+  BlockedRunSummary,
   Goal,
   Approval,
   ApprovalComment,
   CostEvent,
   CostSummary,
   CostByAgent,
+  CostByModel,
   HeartbeatRun,
   HeartbeatRunEvent,
   AgentRuntimeState,
@@ -239,6 +259,7 @@ export {
   type CompanyPortabilityImport,
 } from "./validators/index.js";
 
+export { buildExecutionTelemetry } from "./execution-telemetry.js";
 export { API_PREFIX, API } from "./api.js";
 export { normalizeAgentUrlKey, deriveAgentUrlKey, isUuidLike } from "./agent-url-key.js";
 export { deriveProjectUrlKey, normalizeProjectUrlKey } from "./project-url-key.js";

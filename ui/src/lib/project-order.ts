@@ -11,7 +11,9 @@ type ProjectOrderUpdatedDetail = {
 
 function normalizeIdList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string" && item.length > 0);
+  return value.filter(
+    (item): item is string => typeof item === "string" && item.length > 0
+  );
 }
 
 function resolveUserId(userId: string | null | undefined): string {
@@ -20,8 +22,13 @@ function resolveUserId(userId: string | null | undefined): string {
   return trimmed.length > 0 ? trimmed : ANONYMOUS_USER_ID;
 }
 
-export function getProjectOrderStorageKey(companyId: string, userId: string | null | undefined): string {
-  return `${PROJECT_ORDER_STORAGE_PREFIX}:${companyId}:${resolveUserId(userId)}`;
+export function getProjectOrderStorageKey(
+  companyId: string,
+  userId: string | null | undefined
+): string {
+  return `${PROJECT_ORDER_STORAGE_PREFIX}:${companyId}:${resolveUserId(
+    userId
+  )}`;
 }
 
 export function readProjectOrder(storageKey: string): string[] {
@@ -45,12 +52,15 @@ export function writeProjectOrder(storageKey: string, orderedIds: string[]) {
     window.dispatchEvent(
       new CustomEvent<ProjectOrderUpdatedDetail>(PROJECT_ORDER_UPDATED_EVENT, {
         detail: { storageKey, orderedIds: normalized },
-      }),
+      })
     );
   }
 }
 
-export function sortProjectsByStoredOrder(projects: Project[], orderedIds: string[]): Project[] {
+export function sortProjectsByStoredOrder(
+  projects: Project[],
+  orderedIds: string[]
+): Project[] {
   if (projects.length === 0) return [];
   if (orderedIds.length === 0) return projects;
 

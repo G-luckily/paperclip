@@ -105,14 +105,54 @@ export function getAgentIcon(iconName: string | null | undefined): LucideIcon {
   return AGENT_ICONS[DEFAULT_ICON];
 }
 
+export function getAgentIconColor(iconName: string | null | undefined): string {
+  if (!iconName) return "text-cyan-500 dark:text-cyan-400";
+  
+  // Hash the icon name to pick a consistent premium color
+  const colors = [
+    "text-cyan-500 dark:text-cyan-400",
+    "text-emerald-500 dark:text-emerald-400",
+    "text-violet-500 dark:text-violet-400",
+    "text-rose-500 dark:text-rose-400",
+    "text-amber-500 dark:text-amber-400",
+    "text-blue-500 dark:text-blue-400",
+    "text-indigo-500 dark:text-indigo-400",
+    "text-fuchsia-500 dark:text-fuchsia-400"
+  ];
+  
+  let hash = 0;
+  for (let i = 0; i < iconName.length; i++) {
+    hash = iconName.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  
+  return colors[Math.abs(hash) % colors.length];
+}
+
 interface AgentIconProps {
   icon: string | null | undefined;
   className?: string;
+  seed?: string;
 }
 
-export function AgentIcon({ icon, className }: AgentIconProps) {
+export function AgentIcon({ icon, className, seed }: AgentIconProps) {
+  if (!icon || icon === "dicebear") {
+    return (
+      <img
+        src={`https://api.dicebear.com/7.x/bottts-neutral/svg?seed=${seed || "default"}`}
+        alt="Avatar"
+        className={cn("rounded-full bg-background", className)}
+      />
+    );
+  }
+
   const Icon = getAgentIcon(icon);
-  return <Icon className={className} />;
+  const colorClass = getAgentIconColor(icon);
+
+  // If className already includes a text color (text-), use it, otherwise inject the distinct color map
+  const hasColor = className?.includes("text-");
+  const finalClassName = cn(className, !hasColor && colorClass);
+
+  return <Icon className={finalClassName} />;
 }
 
 interface AgentIconPickerProps {
@@ -121,12 +161,18 @@ interface AgentIconPickerProps {
   children: React.ReactNode;
 }
 
-export function AgentIconPicker({ value, onChange, children }: AgentIconPickerProps) {
+export function AgentIconPicker({
+  value,
+  onChange,
+  children,
+}: AgentIconPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
   const filtered = useMemo(() => {
-    const entries = AGENT_ICON_NAMES.map((name) => [name, AGENT_ICONS[name]] as const);
+    const entries = AGENT_ICON_NAMES.map(
+      (name) => [name, AGENT_ICONS[name]] as const
+    );
     if (!search) return entries;
     const q = search.toLowerCase();
     return entries.filter(([name]) => name.includes(q));
@@ -144,6 +190,20 @@ export function AgentIconPicker({ value, onChange, children }: AgentIconPickerPr
           autoFocus
         />
         <div className="grid grid-cols-7 gap-1 max-h-48 overflow-y-auto">
+          <button
+            onClick={() => {
+              onChange("dicebear");
+              setOpen(false);
+              setSearch("");
+            }}
+            className={cn(
+              "flex items-center justify-center h-8 w-8 rounded hover:bg-accent transition-colors",
+              (value === "dicebear" || !value) && "bg-accent ring-1 ring-primary"
+            )}
+            title="Dicebear (Random)"
+          >
+            <Bot className="h-4 w-4 text-cyan-500" />
+          </button>
           {filtered.map(([name, Icon]) => (
             <button
               key={name}
@@ -154,7 +214,8 @@ export function AgentIconPicker({ value, onChange, children }: AgentIconPickerPr
               }}
               className={cn(
                 "flex items-center justify-center h-8 w-8 rounded hover:bg-accent transition-colors",
-                (value ?? DEFAULT_ICON) === name && "bg-accent ring-1 ring-primary"
+                (value ?? DEFAULT_ICON) === name &&
+                  "bg-accent ring-1 ring-primary"
               )}
               title={name}
             >
@@ -162,7 +223,9 @@ export function AgentIconPicker({ value, onChange, children }: AgentIconPickerPr
             </button>
           ))}
           {filtered.length === 0 && (
-            <p className="col-span-7 text-xs text-muted-foreground text-center py-2">No icons match</p>
+            <p className="col-span-7 text-xs text-muted-foreground text-center py-2">
+              No icons match
+            </p>
           )}
         </div>
       </PopoverContent>

@@ -11,7 +11,11 @@ import { usePanel } from "../context/PanelContext";
 import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { queryKeys } from "../lib/queryKeys";
-import { ProjectProperties, type ProjectConfigFieldKey, type ProjectFieldSaveState } from "../components/ProjectProperties";
+import {
+  ProjectProperties,
+  type ProjectConfigFieldKey,
+  type ProjectFieldSaveState,
+} from "../components/ProjectProperties";
 import { InlineEditor } from "../components/InlineEditor";
 import { StatusBadge } from "../components/StatusBadge";
 import { IssuesList } from "../components/IssuesList";
@@ -24,10 +28,14 @@ import { Tabs } from "@/components/ui/tabs";
 
 type ProjectTab = "overview" | "list" | "configuration";
 
-function resolveProjectTab(pathname: string, projectId: string): ProjectTab | null {
+function resolveProjectTab(
+  pathname: string,
+  projectId: string
+): ProjectTab | null {
   const segments = pathname.split("/").filter(Boolean);
   const projectsIdx = segments.indexOf("projects");
-  if (projectsIdx === -1 || segments[projectsIdx + 1] !== projectId) return null;
+  if (projectsIdx === -1 || segments[projectsIdx + 1] !== projectId)
+    return null;
   const tab = segments[projectsIdx + 2];
   if (tab === "overview") return "overview";
   if (tab === "configuration") return "configuration";
@@ -42,7 +50,11 @@ function OverviewContent({
   onUpdate,
   imageUploadHandler,
 }: {
-  project: { description: string | null; status: string; targetDate: string | null };
+  project: {
+    description: string | null;
+    status: string;
+    targetDate: string | null;
+  };
   onUpdate: (data: Record<string, unknown>) => void;
   imageUploadHandler?: (file: File) => Promise<string>;
 }) {
@@ -135,7 +147,13 @@ function ColorPicker({
 
 /* ── List (issues) tab content ── */
 
-function ProjectIssuesList({ projectId, companyId }: { projectId: string; companyId: string }) {
+function ProjectIssuesList({
+  projectId,
+  companyId,
+}: {
+  projectId: string;
+  companyId: string;
+}) {
   const queryClient = useQueryClient();
 
   const { data: agents } = useQuery({
@@ -159,7 +177,11 @@ function ProjectIssuesList({ projectId, companyId }: { projectId: string; compan
     return ids;
   }, [liveRuns]);
 
-  const { data: issues, isLoading, error } = useQuery({
+  const {
+    data: issues,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: queryKeys.issues.listByProject(companyId, projectId),
     queryFn: () => issuesApi.list(companyId, { projectId }),
     enabled: !!companyId,
@@ -169,8 +191,12 @@ function ProjectIssuesList({ projectId, companyId }: { projectId: string; compan
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) =>
       issuesApi.update(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.issues.listByProject(companyId, projectId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.issues.list(companyId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.issues.listByProject(companyId, projectId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.issues.list(companyId),
+      });
     },
   });
 
@@ -202,26 +228,49 @@ export function ProjectDetail() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-  const [fieldSaveStates, setFieldSaveStates] = useState<Partial<Record<ProjectConfigFieldKey, ProjectFieldSaveState>>>({});
-  const fieldSaveRequestIds = useRef<Partial<Record<ProjectConfigFieldKey, number>>>({});
-  const fieldSaveTimers = useRef<Partial<Record<ProjectConfigFieldKey, ReturnType<typeof setTimeout>>>>({});
+  const [fieldSaveStates, setFieldSaveStates] = useState<
+    Partial<Record<ProjectConfigFieldKey, ProjectFieldSaveState>>
+  >({});
+  const fieldSaveRequestIds = useRef<
+    Partial<Record<ProjectConfigFieldKey, number>>
+  >({});
+  const fieldSaveTimers = useRef<
+    Partial<Record<ProjectConfigFieldKey, ReturnType<typeof setTimeout>>>
+  >({});
   const routeProjectRef = projectId ?? "";
   const routeCompanyId = useMemo(() => {
     if (!companyPrefix) return null;
     const requestedPrefix = companyPrefix.toUpperCase();
-    return companies.find((company) => company.issuePrefix.toUpperCase() === requestedPrefix)?.id ?? null;
+    return (
+      companies.find(
+        (company) => company.issuePrefix.toUpperCase() === requestedPrefix
+      )?.id ?? null
+    );
   }, [companies, companyPrefix]);
   const lookupCompanyId = routeCompanyId ?? selectedCompanyId ?? undefined;
-  const canFetchProject = routeProjectRef.length > 0 && (isUuidLike(routeProjectRef) || Boolean(lookupCompanyId));
+  const canFetchProject =
+    routeProjectRef.length > 0 &&
+    (isUuidLike(routeProjectRef) || Boolean(lookupCompanyId));
 
-  const activeTab = routeProjectRef ? resolveProjectTab(location.pathname, routeProjectRef) : null;
+  const activeTab = routeProjectRef
+    ? resolveProjectTab(location.pathname, routeProjectRef)
+    : null;
 
-  const { data: project, isLoading, error } = useQuery({
-    queryKey: [...queryKeys.projects.detail(routeProjectRef), lookupCompanyId ?? null],
+  const {
+    data: project,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: [
+      ...queryKeys.projects.detail(routeProjectRef),
+      lookupCompanyId ?? null,
+    ],
     queryFn: () => projectsApi.get(routeProjectRef, lookupCompanyId),
     enabled: canFetchProject,
   });
-  const canonicalProjectRef = project ? projectRouteRef(project) : routeProjectRef;
+  const canonicalProjectRef = project
+    ? projectRouteRef(project)
+    : routeProjectRef;
   const projectLookupRef = project?.id ?? routeProjectRef;
   const resolvedCompanyId = project?.companyId ?? selectedCompanyId;
 
@@ -231,29 +280,43 @@ export function ProjectDetail() {
   }, [project?.companyId, selectedCompanyId, setSelectedCompanyId]);
 
   const invalidateProject = () => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(routeProjectRef) });
-    queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(projectLookupRef) });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.projects.detail(routeProjectRef),
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.projects.detail(projectLookupRef),
+    });
     if (resolvedCompanyId) {
-      queryClient.invalidateQueries({ queryKey: queryKeys.projects.list(resolvedCompanyId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.projects.list(resolvedCompanyId),
+      });
     }
   };
 
   const updateProject = useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      projectsApi.update(projectLookupRef, data, resolvedCompanyId ?? lookupCompanyId),
+      projectsApi.update(
+        projectLookupRef,
+        data,
+        resolvedCompanyId ?? lookupCompanyId
+      ),
     onSuccess: invalidateProject,
   });
 
   const uploadImage = useMutation({
     mutationFn: async (file: File) => {
       if (!resolvedCompanyId) throw new Error("No company selected");
-      return assetsApi.uploadImage(resolvedCompanyId, file, `projects/${projectLookupRef || "draft"}`);
+      return assetsApi.uploadImage(
+        resolvedCompanyId,
+        file,
+        `projects/${projectLookupRef || "draft"}`
+      );
     },
   });
 
   useEffect(() => {
     setBreadcrumbs([
-      { label: "Projects", href: "/projects" },
+      { label: "项目", href: "/projects" },
       { label: project?.name ?? routeProjectRef ?? "Project" },
     ]);
   }, [setBreadcrumbs, project, routeProjectRef]);
@@ -266,19 +329,30 @@ export function ProjectDetail() {
       return;
     }
     if (activeTab === "configuration") {
-      navigate(`/projects/${canonicalProjectRef}/configuration`, { replace: true });
+      navigate(`/projects/${canonicalProjectRef}/configuration`, {
+        replace: true,
+      });
       return;
     }
     if (activeTab === "list") {
       if (filter) {
-        navigate(`/projects/${canonicalProjectRef}/issues/${filter}`, { replace: true });
+        navigate(`/projects/${canonicalProjectRef}/issues/${filter}`, {
+          replace: true,
+        });
         return;
       }
       navigate(`/projects/${canonicalProjectRef}/issues`, { replace: true });
       return;
     }
     navigate(`/projects/${canonicalProjectRef}`, { replace: true });
-  }, [project, routeProjectRef, canonicalProjectRef, activeTab, filter, navigate]);
+  }, [
+    project,
+    routeProjectRef,
+    canonicalProjectRef,
+    activeTab,
+    filter,
+    navigate,
+  ]);
 
   useEffect(() => {
     closePanel();
@@ -293,40 +367,60 @@ export function ProjectDetail() {
     };
   }, []);
 
-  const setFieldState = useCallback((field: ProjectConfigFieldKey, state: ProjectFieldSaveState) => {
-    setFieldSaveStates((current) => ({ ...current, [field]: state }));
-  }, []);
+  const setFieldState = useCallback(
+    (field: ProjectConfigFieldKey, state: ProjectFieldSaveState) => {
+      setFieldSaveStates((current) => ({ ...current, [field]: state }));
+    },
+    []
+  );
 
-  const scheduleFieldReset = useCallback((field: ProjectConfigFieldKey, delayMs: number) => {
-    const existing = fieldSaveTimers.current[field];
-    if (existing) clearTimeout(existing);
-    fieldSaveTimers.current[field] = setTimeout(() => {
-      setFieldSaveStates((current) => {
-        const next = { ...current };
-        delete next[field];
-        return next;
-      });
-      delete fieldSaveTimers.current[field];
-    }, delayMs);
-  }, []);
+  const scheduleFieldReset = useCallback(
+    (field: ProjectConfigFieldKey, delayMs: number) => {
+      const existing = fieldSaveTimers.current[field];
+      if (existing) clearTimeout(existing);
+      fieldSaveTimers.current[field] = setTimeout(() => {
+        setFieldSaveStates((current) => {
+          const next = { ...current };
+          delete next[field];
+          return next;
+        });
+        delete fieldSaveTimers.current[field];
+      }, delayMs);
+    },
+    []
+  );
 
-  const updateProjectField = useCallback(async (field: ProjectConfigFieldKey, data: Record<string, unknown>) => {
-    const requestId = (fieldSaveRequestIds.current[field] ?? 0) + 1;
-    fieldSaveRequestIds.current[field] = requestId;
-    setFieldState(field, "saving");
-    try {
-      await projectsApi.update(projectLookupRef, data, resolvedCompanyId ?? lookupCompanyId);
-      invalidateProject();
-      if (fieldSaveRequestIds.current[field] !== requestId) return;
-      setFieldState(field, "saved");
-      scheduleFieldReset(field, 1800);
-    } catch (error) {
-      if (fieldSaveRequestIds.current[field] !== requestId) return;
-      setFieldState(field, "error");
-      scheduleFieldReset(field, 3000);
-      throw error;
-    }
-  }, [invalidateProject, lookupCompanyId, projectLookupRef, resolvedCompanyId, scheduleFieldReset, setFieldState]);
+  const updateProjectField = useCallback(
+    async (field: ProjectConfigFieldKey, data: Record<string, unknown>) => {
+      const requestId = (fieldSaveRequestIds.current[field] ?? 0) + 1;
+      fieldSaveRequestIds.current[field] = requestId;
+      setFieldState(field, "saving");
+      try {
+        await projectsApi.update(
+          projectLookupRef,
+          data,
+          resolvedCompanyId ?? lookupCompanyId
+        );
+        invalidateProject();
+        if (fieldSaveRequestIds.current[field] !== requestId) return;
+        setFieldState(field, "saved");
+        scheduleFieldReset(field, 1800);
+      } catch (error) {
+        if (fieldSaveRequestIds.current[field] !== requestId) return;
+        setFieldState(field, "error");
+        scheduleFieldReset(field, 3000);
+        throw error;
+      }
+    },
+    [
+      invalidateProject,
+      lookupCompanyId,
+      projectLookupRef,
+      resolvedCompanyId,
+      scheduleFieldReset,
+      setFieldState,
+    ]
+  );
 
   // Redirect bare /projects/:id to /projects/:id/issues
   if (routeProjectRef && activeTab === null) {
@@ -364,12 +458,15 @@ export function ProjectDetail() {
         />
       </div>
 
-      <Tabs value={activeTab ?? "list"} onValueChange={(value) => handleTabChange(value as ProjectTab)}>
+      <Tabs
+        value={activeTab ?? "list"}
+        onValueChange={(value) => handleTabChange(value as ProjectTab)}
+      >
         <PageTabBar
           items={[
-            { value: "overview", label: "Overview" },
-            { value: "list", label: "List" },
-            { value: "configuration", label: "Configuration" },
+            { value: "overview", label: "概览" },
+            { value: "list", label: "任务列表" },
+            { value: "configuration", label: "配置" },
           ]}
           align="start"
           value={activeTab ?? "list"}
@@ -389,7 +486,10 @@ export function ProjectDetail() {
       )}
 
       {activeTab === "list" && project?.id && resolvedCompanyId && (
-        <ProjectIssuesList projectId={project.id} companyId={resolvedCompanyId} />
+        <ProjectIssuesList
+          projectId={project.id}
+          companyId={resolvedCompanyId}
+        />
       )}
 
       {activeTab === "configuration" && (

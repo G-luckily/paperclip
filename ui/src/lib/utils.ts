@@ -49,26 +49,45 @@ export function formatTokens(n: number): string {
 }
 
 /** Build an issue URL using the human-readable identifier when available. */
-export function issueUrl(issue: { id: string; identifier?: string | null }): string {
+export function issueUrl(issue: {
+  id: string;
+  identifier?: string | null;
+}): string {
   return `/issues/${issue.identifier ?? issue.id}`;
 }
 
 /** Build an agent route URL using the short URL key when available. */
-export function agentRouteRef(agent: { id: string; urlKey?: string | null; name?: string | null }): string {
+export function agentRouteRef(agent: {
+  id: string;
+  urlKey?: string | null;
+  name?: string | null;
+}): string {
   return agent.urlKey ?? deriveAgentUrlKey(agent.name, agent.id);
 }
 
 /** Build an agent URL using the short URL key when available. */
-export function agentUrl(agent: { id: string; urlKey?: string | null; name?: string | null }): string {
+export function agentUrl(agent: {
+  id: string;
+  urlKey?: string | null;
+  name?: string | null;
+}): string {
   return `/agents/${agentRouteRef(agent)}`;
 }
 
 /** Build a project route reference using the short URL key when available. */
-export function projectRouteRef(project: { id: string; urlKey?: string | null; name?: string | null }): string {
+export function projectRouteRef(project: {
+  id: string;
+  urlKey?: string | null;
+  name?: string | null;
+}): string {
   return project.urlKey ?? deriveProjectUrlKey(project.name, project.id);
 }
 
 /** Build a project URL using the short URL key when available. */
-export function projectUrl(project: { id: string; urlKey?: string | null; name?: string | null }): string {
+export function projectUrl(project: {
+  id: string;
+  urlKey?: string | null;
+  name?: string | null;
+}): string {
   return `/projects/${projectRouteRef(project)}`;
 }

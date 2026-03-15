@@ -28,10 +28,16 @@ function areEqual(a: string[], b: string[]) {
 }
 
 function buildOrderIds(projects: Project[], orderedIds: string[]) {
-  return sortProjectsByStoredOrder(projects, orderedIds).map((project) => project.id);
+  return sortProjectsByStoredOrder(projects, orderedIds).map(
+    (project) => project.id
+  );
 }
 
-export function useProjectOrder({ projects, companyId, userId }: UseProjectOrderParams) {
+export function useProjectOrder({
+  projects,
+  companyId,
+  userId,
+}: UseProjectOrderParams) {
   const storageKey = useMemo(() => {
     if (!companyId) return null;
     return getProjectOrderStorageKey(companyId, userId);
@@ -46,7 +52,9 @@ export function useProjectOrder({ projects, companyId, userId }: UseProjectOrder
     const nextIds = storageKey
       ? buildOrderIds(projects, readProjectOrder(storageKey))
       : projects.map((project) => project.id);
-    setOrderedIds((current) => (areEqual(current, nextIds) ? current : nextIds));
+    setOrderedIds((current) =>
+      areEqual(current, nextIds) ? current : nextIds
+    );
   }, [projects, storageKey]);
 
   useEffect(() => {
@@ -54,7 +62,9 @@ export function useProjectOrder({ projects, companyId, userId }: UseProjectOrder
 
     const syncFromIds = (ids: string[]) => {
       const nextIds = buildOrderIds(projects, ids);
-      setOrderedIds((current) => (areEqual(current, nextIds) ? current : nextIds));
+      setOrderedIds((current) =>
+        areEqual(current, nextIds) ? current : nextIds
+      );
     };
 
     const onStorage = (event: StorageEvent) => {
@@ -77,7 +87,7 @@ export function useProjectOrder({ projects, companyId, userId }: UseProjectOrder
 
   const orderedProjects = useMemo(
     () => sortProjectsByStoredOrder(projects, orderedIds),
-    [projects, orderedIds],
+    [projects, orderedIds]
   );
 
   const persistOrder = useCallback(
@@ -88,12 +98,14 @@ export function useProjectOrder({ projects, companyId, userId }: UseProjectOrder
         if (!filtered.includes(project.id)) filtered.push(project.id);
       }
 
-      setOrderedIds((current) => (areEqual(current, filtered) ? current : filtered));
+      setOrderedIds((current) =>
+        areEqual(current, filtered) ? current : filtered
+      );
       if (storageKey) {
         writeProjectOrder(storageKey, filtered);
       }
     },
-    [projects, storageKey],
+    [projects, storageKey]
   );
 
   return {
@@ -102,4 +114,3 @@ export function useProjectOrder({ projects, companyId, userId }: UseProjectOrder
     persistOrder,
   };
 }
-

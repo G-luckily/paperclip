@@ -10,6 +10,8 @@ import { heartbeatsApi } from "../api/heartbeats";
 import { queryKeys } from "../lib/queryKeys";
 import { cn, agentRouteRef, agentUrl } from "../lib/utils";
 import { AgentIcon } from "./AgentIconPicker";
+import { useWorkspaceScope } from "../context/WorkspaceScopeContext";
+import { Badge } from "@/components/ui/badge";
 import {
   Collapsible,
   CollapsibleContent,
@@ -43,6 +45,7 @@ export function SidebarAgents() {
   const { selectedCompanyId } = useCompany();
   const { openNewAgent } = useDialog();
   const { isMobile, setSidebarOpen } = useSidebar();
+  const { showHighCostAgents } = useWorkspaceScope();
   const location = useLocation();
 
   const { data: agents } = useQuery({
@@ -67,11 +70,14 @@ export function SidebarAgents() {
   }, [liveRuns]);
 
   const visibleAgents = useMemo(() => {
-    const filtered = (agents ?? []).filter(
+    let filtered = (agents ?? []).filter(
       (a: Agent) => a.status !== "terminated"
     );
+    if (!showHighCostAgents) {
+      filtered = filtered.filter((a) => a.costTier !== "high");
+    }
     return sortByHierarchy(filtered);
-  }, [agents]);
+  }, [agents, showHighCostAgents]);
 
   const agentMatch = location.pathname.match(/^\/(?:[^/]+\/)?agents\/([^/]+)/);
   const activeAgentId = agentMatch?.[1] ?? null;
@@ -122,8 +128,19 @@ export function SidebarAgents() {
                     : "text-foreground/80 hover:bg-accent/50 hover:text-foreground"
                 )}
               >
-                <AgentIcon icon={agent.icon} className="shrink-0 h-3.5 w-3.5 text-muted-foreground" />
+                <div className="shrink-0 h-4 w-4 rounded-full border border-border bg-sidebar-accent overflow-hidden flex items-center justify-center">
+                  <AgentIcon
+                    icon={agent.icon}
+                    className="h-full w-full"
+                    seed={agent.id}
+                  />
+                </div>
                 <span className="flex-1 truncate">{agent.name}</span>
+                {agent.costTier === "high" && (
+                  <Badge variant="outline" className="text-[9px] font-bold text-amber-600 border-amber-500/30 bg-amber-500/5 px-1 h-3.5 uppercase shrink-0">
+                    $
+                  </Badge>
+                )}
                 {runCount > 0 && (
                   <span className="ml-auto flex items-center gap-1.5 shrink-0">
                     <span className="relative flex h-2 w-2">

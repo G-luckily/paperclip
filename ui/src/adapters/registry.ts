@@ -18,7 +18,7 @@ const adaptersByType = new Map<string, UIAdapterModule>(
     openClawGatewayUIAdapter,
     processUIAdapter,
     httpUIAdapter,
-  ].map((a) => [a.type, a]),
+  ].map((a) => [a.type, a])
 );
 
 export function getUIAdapter(type: string): UIAdapterModule {

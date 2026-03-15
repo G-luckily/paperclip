@@ -12,7 +12,8 @@ function toSession(value: unknown): AuthSession | null {
   if (!userValue || typeof userValue !== "object") return null;
   const session = sessionValue as Record<string, unknown>;
   const user = userValue as Record<string, unknown>;
-  if (typeof session.id !== "string" || typeof session.userId !== "string") return null;
+  if (typeof session.id !== "string" || typeof session.userId !== "string")
+    return null;
   if (typeof user.id !== "string") return null;
   return {
     session: { id: session.id, userId: session.userId },
@@ -35,9 +36,12 @@ async function authPost(path: string, body: Record<string, unknown>) {
   if (!res.ok) {
     const message =
       (payload as { error?: { message?: string } | string } | null)?.error &&
-      typeof (payload as { error?: { message?: string } | string }).error === "object"
-        ? ((payload as { error?: { message?: string } }).error?.message ?? `Request failed: ${res.status}`)
-        : (payload as { error?: string } | null)?.error ?? `Request failed: ${res.status}`;
+      typeof (payload as { error?: { message?: string } | string }).error ===
+        "object"
+        ? (payload as { error?: { message?: string } }).error?.message ??
+          `Request failed: ${res.status}`
+        : (payload as { error?: string } | null)?.error ??
+          `Request failed: ${res.status}`;
     throw new Error(message);
   }
   return payload;
@@ -56,7 +60,10 @@ export const authApi = {
     }
     const direct = toSession(payload);
     if (direct) return direct;
-    const nested = payload && typeof payload === "object" ? toSession((payload as Record<string, unknown>).data) : null;
+    const nested =
+      payload && typeof payload === "object"
+        ? toSession((payload as Record<string, unknown>).data)
+        : null;
     return nested;
   },
 
@@ -64,7 +71,11 @@ export const authApi = {
     await authPost("/sign-in/email", input);
   },
 
-  signUpEmail: async (input: { name: string; email: string; password: string }) => {
+  signUpEmail: async (input: {
+    name: string;
+    email: string;
+    password: string;
+  }) => {
     await authPost("/sign-up/email", input);
   },
 

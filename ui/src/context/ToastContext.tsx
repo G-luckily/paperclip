@@ -44,10 +44,10 @@ interface ToastContextValue {
 }
 
 const DEFAULT_TTL_BY_TONE: Record<ToastTone, number> = {
-  info: 4000,
-  success: 3500,
-  warn: 8000,
-  error: 10000,
+  info: 3000,
+  success: 3000,
+  warn: 3000,
+  error: 3000,
 };
 const MIN_TTL_MS = 1500;
 const MAX_TTL_MS = 15000;
@@ -85,7 +85,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       clearTimer(id);
       setToasts((prev) => prev.filter((toast) => toast.id !== id));
     },
-    [clearTimer],
+    [clearTimer]
   );
 
   const clearToasts = useCallback(() => {
@@ -102,7 +102,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const tone = input.tone ?? "info";
       const ttlMs = normalizeTtl(input.ttlMs, tone);
       const dedupeKey =
-        input.dedupeKey ?? input.id ?? `${tone}|${input.title}|${input.body ?? ""}|${input.action?.href ?? ""}`;
+        input.dedupeKey ??
+        input.id ??
+        `${tone}|${input.title}|${input.body ?? ""}|${
+          input.action?.href ?? ""
+        }`;
 
       for (const [key, ts] of dedupeRef.current.entries()) {
         if (now - ts > DEDUPE_MAX_AGE_MS) {
@@ -140,15 +144,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       timersRef.current.set(id, timeout);
       return id;
     },
-    [clearTimer, dismissToast],
+    [clearTimer, dismissToast]
   );
 
-  useEffect(() => () => {
-    for (const handle of timersRef.current.values()) {
-      window.clearTimeout(handle);
-    }
-    timersRef.current.clear();
-  }, []);
+  useEffect(
+    () => () => {
+      for (const handle of timersRef.current.values()) {
+        window.clearTimeout(handle);
+      }
+      timersRef.current.clear();
+    },
+    []
+  );
 
   const value = useMemo<ToastContextValue>(
     () => ({
@@ -157,10 +164,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       dismissToast,
       clearToasts,
     }),
-    [toasts, pushToast, dismissToast, clearToasts],
+    [toasts, pushToast, dismissToast, clearToasts]
   );
 
-  return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>;
+  return (
+    <ToastContext.Provider value={value}>{children}</ToastContext.Provider>
+  );
 }
 
 export function useToast() {

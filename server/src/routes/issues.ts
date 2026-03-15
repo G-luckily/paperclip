@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import multer from "multer";
-import type { Db } from "@paperclipai/db";
+import { agents, costEvents, heartbeatRuns, issues, type Db } from "@paperclipai/db";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   addIssueCommentSchema,
   createIssueAttachmentMetadataSchema,
@@ -15,6 +16,7 @@ import { validate } from "../middleware/validate.js";
 import {
   accessService,
   agentService,
+  costService,
   goalService,
   heartbeatService,
   issueApprovalService,
@@ -41,6 +43,8 @@ export function issueRoutes(db: Db, storage: StorageService) {
     storage: multer.memoryStorage(),
     limits: { fileSize: MAX_ATTACHMENT_BYTES, files: 1 },
   });
+  const CHIEF_OF_STAFF_AGENT_NAME = "总裁助理-交付中枢";
+  const SYNTHESIS_TITLE_PREFIX = "汇总：";
 
   function withContentPath<T extends { id: string }>(attachment: T) {
     return {
@@ -156,6 +160,149 @@ export function issueRoutes(db: Db, storage: StorageService) {
     return rawId;
   }
 
+  const OFFICE_ROLES = new Set(["firecrawl", "prompt", "pencil", "research", "code", "paperclip"]);
+
+  function normalizeTaskRole(value: unknown): string | null {
+    if (typeof value !== "string") return null;
+    const lowered = value.trim().toLowerCase();
+    return OFFICE_ROLES.has(lowered) ? lowered : null;
+  }
+
+  function resolveIssueTaskRole(issue: { description?: string | null } | null | undefined): string | null {
+    const text = issue?.description;
+    if (!text || typeof text !== "string") return null;
+    const lowered = text.toLowerCase();
+    const explicit = lowered.match(/(?:^|\n)\s*role\s*[:：]\s*(firecrawl|prompt|pencil|research|code|paperclip)\b/);
+    if (explicit?.[1]) return explicit[1];
+    const inline = lowered.match(/\b(?:role|角色)\s*[:：]?\s*(firecrawl|prompt|pencil|research|code|paperclip)\b/);
+    if (inline?.[1]) return inline[1];
+    return null;
+  }
+
+  function buildRoleWakeContext(
+    issue: { title?: string | null; description?: string | null },
+    source: string,
+  ) {
+    const role = normalizeTaskRole(resolveIssueTaskRole(issue));
+    const contextBase = {
+      source,
+      ...(typeof issue.title === "string" && issue.title.trim().length > 0 ? { issueTitle: issue.title } : {}),
+      ...(typeof issue.description === "string" && issue.description.trim().length > 0
+        ? { issueDescription: issue.description }
+        : {}),
+    };
+    return role
+      ? { ...contextBase, taskRole: role, issueRole: role, officeRole: role }
+      : contextBase;
+  }
+
+  async function maybeCreateChiefOfStaffSynthesis(params: {
+    issueId: string;
+    companyId: string;
+    actor: ReturnType<typeof getActorInfo>;
+  }) {
+    const issue = await svc.getById(params.issueId);
+    if (!issue?.parentId) return;
+    if (issue.title.startsWith(SYNTHESIS_TITLE_PREFIX)) return;
+    if (issue.status !== "done" && issue.status !== "cancelled") return;
+
+    const parent = await svc.getById(issue.parentId);
+    if (!parent) return;
+
+    const chiefOfStaff = await db
+      .select()
+      .from(agents)
+      .where(eq(agents.companyId, params.companyId))
+      .then((rows) => rows.find((row) => row.name === CHIEF_OF_STAFF_AGENT_NAME) ?? null);
+    if (!chiefOfStaff || chiefOfStaff.status === "terminated" || chiefOfStaff.status === "pending_approval") return;
+    if (chiefOfStaff.status === "paused") {
+      await agentsSvc.resume(chiefOfStaff.id);
+    }
+
+    const children = await svc.list(params.companyId, { parentId: parent.id });
+    const nonSynthesisChildren = children.filter((child) => !child.title.startsWith(SYNTHESIS_TITLE_PREFIX));
+    if (nonSynthesisChildren.length === 0) return;
+
+    const allTerminal = nonSynthesisChildren.every((child) => child.status === "done" || child.status === "cancelled");
+    const anyDone = nonSynthesisChildren.some((child) => child.status === "done");
+    if (!allTerminal || !anyDone) return;
+
+    const existingSynthesis = children.find(
+      (child) =>
+        child.title.startsWith(SYNTHESIS_TITLE_PREFIX) ||
+        child.assigneeAgentId === chiefOfStaff.id,
+    );
+    if (existingSynthesis) return;
+
+    const childLines = nonSynthesisChildren
+      .map((child) => `- ${child.identifier} | ${child.title} | 状态: ${child.status}`)
+      .join("\n");
+    const synthesisTitle = `${SYNTHESIS_TITLE_PREFIX}${parent.title}`;
+    const synthesisDescription = [
+      `请汇总父任务「${parent.title}」下所有已完成子任务，形成最终交付版本。`,
+      "",
+      "要求：",
+      "- 必须读取各子任务评论与工作区产物路径。",
+      "- 汇总内容必须落到该项目工作区；如果父任务或项目配置了自定义路径，则以该路径为准。",
+      "- 在 issue comment 中明确列出最终交付文件路径、已汇总的子任务、仍存在的缺口。",
+      "",
+      "已完成子任务：",
+      childLines,
+      "",
+      `原始父任务描述：${parent.description ?? ""}`,
+    ].join("\n");
+
+    const synthesisIssue = await svc.create(params.companyId, {
+      title: synthesisTitle,
+      description: synthesisDescription,
+      parentId: parent.id,
+      projectId: parent.projectId ?? undefined,
+      goalId: parent.goalId ?? undefined,
+      priority: parent.priority,
+      status: "todo",
+      assigneeAgentId: chiefOfStaff.id,
+      createdByAgentId: params.actor.agentId,
+      createdByUserId: params.actor.actorType === "user" ? params.actor.actorId : null,
+    });
+
+    await logActivity(db, {
+      companyId: params.companyId,
+      actorType: params.actor.actorType,
+      actorId: params.actor.actorId,
+      agentId: params.actor.agentId,
+      runId: params.actor.runId,
+      action: "issue.synthesis_requested",
+      entityType: "issue",
+      entityId: parent.id,
+      details: {
+        synthesisIssueId: synthesisIssue.id,
+        synthesisIssueIdentifier: synthesisIssue.identifier,
+        assigneeAgentId: chiefOfStaff.id,
+      },
+    });
+
+    await svc.addComment(parent.id, [
+      "## Update",
+      "",
+      "所有直属子任务已完成，已自动创建汇总任务。",
+      `- 汇总任务: ${synthesisIssue.identifier} ${synthesisIssue.title}`,
+      `- 汇总负责人: ${CHIEF_OF_STAFF_AGENT_NAME}`,
+    ].join("\n"), {
+      agentId: params.actor.agentId ?? undefined,
+      userId: params.actor.actorType === "user" ? params.actor.actorId : undefined,
+    });
+
+    await heartbeat.wakeup(chiefOfStaff.id, {
+      source: "assignment",
+      triggerDetail: "system",
+      reason: "issue_assigned",
+      payload: { issueId: synthesisIssue.id, mutation: "create" },
+      requestedByActorType: params.actor.actorType,
+      requestedByActorId: params.actor.actorId,
+      contextSnapshot: { issueId: synthesisIssue.id, ...buildRoleWakeContext(synthesisIssue, "issue.synthesis") },
+    });
+  }
+
   // Resolve issue identifiers (e.g. "PAP-39") to UUIDs for all /issues/:id routes
   router.param("id", async (req, res, next, rawId) => {
     try {
@@ -227,6 +374,87 @@ export function issueRoutes(db: Db, storage: StorageService) {
       q: req.query.q as string | undefined,
     });
     res.json(result);
+  });
+  
+  router.get("/companies/:companyId/issues/overshooting-top", async (req, res) => {
+    const companyId = req.params.companyId as string;
+    assertCompanyAccess(req, companyId);
+    
+    // Find issues where spent > budget
+    // We'll join issues with a subquery of cost_events to find the ones over budget.
+    const results = await db
+      .select({
+        issueId: issues.id,
+        issueIdentifier: issues.identifier,
+        issueTitle: issues.title,
+        budgetCents: sql<number>`coalesce((${issues.executionWorkspaceSettings} ->> 'budgetCents')::int, 0)`,
+        spentCents: sql<number>`coalesce(sum(${costEvents.costCents}), 0)::int`,
+      })
+      .from(issues)
+      .innerJoin(costEvents, eq(issues.id, costEvents.issueId))
+      .where(and(
+        eq(issues.companyId, companyId),
+        sql`coalesce((${issues.executionWorkspaceSettings} ->> 'budgetCents')::int, 0) > 0`
+      ))
+      .groupBy(issues.id, issues.identifier, issues.title, issues.executionWorkspaceSettings)
+      .having(sql`sum(${costEvents.costCents}) > coalesce((${issues.executionWorkspaceSettings} ->> 'budgetCents')::int, 0)`)
+      .orderBy(desc(sql`sum(${costEvents.costCents}) - coalesce((${issues.executionWorkspaceSettings} ->> 'budgetCents')::int, 0)`))
+      .limit(5);
+
+    res.json(results);
+  });
+
+  router.get("/companies/:companyId/issues/:id/budget-summary", async (req, res) => {
+    const companyId = req.params.companyId as string;
+    const id = req.params.id as string;
+    const issue = await svc.getById(id);
+    if (!issue) {
+      res.status(404).json({ error: "Issue not found" });
+      return;
+    }
+    assertCompanyAccess(req, issue.companyId);
+
+    const budgetCents = Number((issue.executionWorkspaceSettings as any)?.budgetCents ?? 0);
+    const spentCents = await costService(db).getSpentCentsForIssue(companyId, id);
+    
+    // Fetch recent cost events
+    const recentEvents = await db
+      .select({
+        id: costEvents.id,
+        occurredAt: costEvents.occurredAt,
+        provider: costEvents.provider,
+        model: costEvents.model,
+        costCents: costEvents.costCents,
+      })
+      .from(costEvents)
+      .where(eq(costEvents.issueId, id))
+      .orderBy(desc(costEvents.occurredAt))
+      .limit(10);
+
+    // Fetch blocked runs
+    const blockedRuns = await db
+      .select({
+        id: heartbeatRuns.id,
+        errorCode: heartbeatRuns.errorCode,
+        finishedAt: heartbeatRuns.finishedAt,
+      })
+      .from(heartbeatRuns)
+      .where(and(
+        eq(heartbeatRuns.companyId, companyId),
+        sql`${heartbeatRuns.contextSnapshot} ->> 'issueId' = ${id}`,
+        inArray(heartbeatRuns.errorCode, ["budget_exceeded", "issue_budget_exceeded"])
+      ))
+      .orderBy(desc(heartbeatRuns.finishedAt))
+      .limit(5);
+
+    res.json({
+      issueId: id,
+      budgetCents,
+      spentCents,
+      status: spentCents >= budgetCents && budgetCents > 0 ? "exceeded" : "ok",
+      recentEvents,
+      blockedRuns,
+    });
   });
 
   router.get("/companies/:companyId/labels", async (req, res) => {
@@ -441,7 +669,7 @@ export function issueRoutes(db: Db, storage: StorageService) {
           payload: { issueId: issue.id, mutation: "create" },
           requestedByActorType: actor.actorType,
           requestedByActorId: actor.actorId,
-          contextSnapshot: { issueId: issue.id, source: "issue.create" },
+          contextSnapshot: { issueId: issue.id, ...buildRoleWakeContext(issue, "issue.create") },
         })
         .catch((err) => logger.warn({ err, issueId: issue.id }, "failed to wake assignee on issue create"));
     }
@@ -585,7 +813,7 @@ export function issueRoutes(db: Db, storage: StorageService) {
           payload: { issueId: issue.id, mutation: "update" },
           requestedByActorType: actor.actorType,
           requestedByActorId: actor.actorId,
-          contextSnapshot: { issueId: issue.id, source: "issue.update" },
+          contextSnapshot: { issueId: issue.id, ...buildRoleWakeContext(issue, "issue.update") },
         });
       }
 
@@ -597,7 +825,7 @@ export function issueRoutes(db: Db, storage: StorageService) {
           payload: { issueId: issue.id, mutation: "update" },
           requestedByActorType: actor.actorType,
           requestedByActorId: actor.actorId,
-          contextSnapshot: { issueId: issue.id, source: "issue.status_change" },
+          contextSnapshot: { issueId: issue.id, ...buildRoleWakeContext(issue, "issue.status_change") },
         });
       }
 
@@ -609,7 +837,16 @@ export function issueRoutes(db: Db, storage: StorageService) {
           logger.warn({ err, issueId: id }, "failed to resolve @-mentions");
         }
 
-        for (const mentionedId of mentionedIds) {
+        const { allowed: allowedMentionIds, skipped: skippedMentionIds } =
+          await svc.filterMentionedAgentsForHighCostLimit(issue.companyId, mentionedIds);
+        if (skippedMentionIds.length > 0) {
+          logger.info(
+            { issueId: id, skippedCount: skippedMentionIds.length, skippedIds: skippedMentionIds },
+            "P0-2: high-cost adapter mentions limited per comment",
+          );
+        }
+
+        for (const mentionedId of allowedMentionIds) {
           if (wakeups.has(mentionedId)) continue;
           if (actor.actorType === "agent" && actor.actorId === mentionedId) continue;
           wakeups.set(mentionedId, {
@@ -625,7 +862,7 @@ export function issueRoutes(db: Db, storage: StorageService) {
               commentId: comment.id,
               wakeCommentId: comment.id,
               wakeReason: "issue_comment_mentioned",
-              source: "comment.mention",
+              ...buildRoleWakeContext(issue, "comment.mention"),
             },
           });
         }
@@ -635,6 +872,18 @@ export function issueRoutes(db: Db, storage: StorageService) {
         heartbeat
           .wakeup(agentId, wakeup)
           .catch((err) => logger.warn({ err, issueId: issue.id, agentId }, "failed to wake agent on issue update"));
+      }
+
+      if (existing.parentId && (issue.status === "done" || issue.status === "cancelled")) {
+        try {
+          await maybeCreateChiefOfStaffSynthesis({
+            issueId: issue.id,
+            companyId: issue.companyId,
+            actor,
+          });
+        } catch (err) {
+          logger.warn({ err, issueId: issue.id, parentId: existing.parentId }, "failed to create synthesis issue");
+        }
       }
     })();
 
@@ -727,7 +976,7 @@ export function issueRoutes(db: Db, storage: StorageService) {
           payload: { issueId: issue.id, mutation: "checkout" },
           requestedByActorType: actor.actorType,
           requestedByActorId: actor.actorId,
-          contextSnapshot: { issueId: issue.id, source: "issue.checkout" },
+          contextSnapshot: { issueId: issue.id, ...buildRoleWakeContext(issue, "issue.checkout") },
         })
         .catch((err) => logger.warn({ err, issueId: issue.id }, "failed to wake assignee on issue checkout"));
     }
@@ -945,7 +1194,7 @@ export function issueRoutes(db: Db, storage: StorageService) {
               issueId: currentIssue.id,
               taskId: currentIssue.id,
               commentId: comment.id,
-              source: "issue.comment.reopen",
+              ...buildRoleWakeContext(currentIssue, "issue.comment.reopen"),
               wakeReason: "issue_reopened_via_comment",
               reopenedFrom: reopenFromStatus,
               ...(interruptedRunId ? { interruptedRunId } : {}),
@@ -968,7 +1217,7 @@ export function issueRoutes(db: Db, storage: StorageService) {
               issueId: currentIssue.id,
               taskId: currentIssue.id,
               commentId: comment.id,
-              source: "issue.comment",
+              ...buildRoleWakeContext(currentIssue, "issue.comment"),
               wakeReason: "issue_commented",
               ...(interruptedRunId ? { interruptedRunId } : {}),
             },
@@ -978,12 +1227,21 @@ export function issueRoutes(db: Db, storage: StorageService) {
 
       let mentionedIds: string[] = [];
       try {
-        mentionedIds = await svc.findMentionedAgents(issue.companyId, req.body.body);
+        mentionedIds = await svc.findMentionedAgents(currentIssue.companyId, req.body.body);
       } catch (err) {
         logger.warn({ err, issueId: id }, "failed to resolve @-mentions");
       }
 
-      for (const mentionedId of mentionedIds) {
+      const { allowed: allowedMentionIds, skipped: skippedMentionIds } =
+        await svc.filterMentionedAgentsForHighCostLimit(currentIssue.companyId, mentionedIds);
+      if (skippedMentionIds.length > 0) {
+        logger.info(
+          { issueId: id, skippedCount: skippedMentionIds.length, skippedIds: skippedMentionIds },
+          "P0-2: high-cost adapter mentions limited per comment",
+        );
+      }
+
+      for (const mentionedId of allowedMentionIds) {
         if (wakeups.has(mentionedId)) continue;
         if (actorIsAgent && actor.actorId === mentionedId) continue;
         wakeups.set(mentionedId, {
@@ -999,7 +1257,7 @@ export function issueRoutes(db: Db, storage: StorageService) {
             commentId: comment.id,
             wakeCommentId: comment.id,
             wakeReason: "issue_comment_mentioned",
-            source: "comment.mention",
+            ...buildRoleWakeContext(currentIssue, "comment.mention"),
           },
         });
       }

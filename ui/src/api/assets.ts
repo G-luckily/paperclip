@@ -15,7 +15,9 @@ export const assetsApi = {
     if (namespace && namespace.trim().length > 0) {
       form.append("namespace", namespace.trim());
     }
-    return api.postForm<AssetImage>(`/companies/${companyId}/assets/images`, form);
+    return api.postForm<AssetImage>(
+      `/companies/${companyId}/assets/images`,
+      form
+    );
   },
 };
-

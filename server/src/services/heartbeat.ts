@@ -32,16 +32,40 @@ import {
   releaseRuntimeServicesForRun,
 } from "./workspace-runtime.js";
 import { issueService } from "./issues.js";
+import { costService } from "./costs.js";
 import {
   buildExecutionWorkspaceAdapterConfig,
   parseIssueExecutionWorkspaceSettings,
   parseProjectExecutionWorkspacePolicy,
   resolveExecutionWorkspaceMode,
 } from "./execution-workspace-policy.js";
+import {
+  buildContext,
+  serializeContextBlock,
+  writeDiffSnapshot,
+  normalizeDiffSnapshotInput,
+  SqliteContextStore,
+} from "@paperclipai/context-manager";
 
 const MAX_LIVE_LOG_CHUNK_BYTES = 8 * 1024;
 const HEARTBEAT_MAX_CONCURRENT_RUNS_DEFAULT = 1;
+const DEFAULT_MAX_CONTEXT_BLOCK_CHARS = 12_000;
+const DEFAULT_MAX_CONTEXT_PRIOR_SNAPSHOTS = 8;
 const HEARTBEAT_MAX_CONCURRENT_RUNS_MAX = 10;
+
+function getMaxContextBlockChars(): number {
+  const raw = process.env.PAPERCLIP_MAX_CONTEXT_CHARS;
+  if (raw === undefined || raw === "") return DEFAULT_MAX_CONTEXT_BLOCK_CHARS;
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 100_000) : DEFAULT_MAX_CONTEXT_BLOCK_CHARS;
+}
+
+function getMaxContextPriorSnapshots(): number {
+  const raw = process.env.PAPERCLIP_MAX_PRIOR_SNAPSHOTS;
+  if (raw === undefined || raw === "") return DEFAULT_MAX_CONTEXT_PRIOR_SNAPSHOTS;
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 50) : DEFAULT_MAX_CONTEXT_PRIOR_SNAPSHOTS;
+}
 const DEFERRED_WAKE_CONTEXT_KEY = "_paperclipWakeContext";
 const startLocksByAgent = new Map<string, Promise<void>>();
 const REPO_ONLY_CWD_SENTINEL = "/__paperclip_repo_only__";
@@ -317,6 +341,19 @@ function mergeCoalescedContextSnapshot(
 
 function runTaskKey(run: typeof heartbeatRuns.$inferSelect) {
   return deriveTaskKey(run.contextSnapshot as Record<string, unknown> | null, null);
+}
+
+function runIssueId(run: typeof heartbeatRuns.$inferSelect) {
+  return readNonEmptyString(parseObject(run.contextSnapshot).issueId);
+}
+
+function wakeupRequestIssueId(request: typeof agentWakeupRequests.$inferSelect) {
+  const payload = parseObject(request.payload);
+  return (
+    readNonEmptyString(payload.issueId) ??
+    readNonEmptyString(parseObject(payload[DEFERRED_WAKE_CONTEXT_KEY]).issueId) ??
+    null
+  );
 }
 
 function isSameTaskScope(left: string | null, right: string | null) {
@@ -809,6 +846,12 @@ export function heartbeatService(db: Db) {
     });
   }
 
+  const HIGH_COST_ADAPTER_TYPES = new Set(["openclaw_gateway"]);
+
+  function isHighCostAdapter(adapterType: string): boolean {
+    return HIGH_COST_ADAPTER_TYPES.has(adapterType);
+  }
+
   function parseHeartbeatPolicy(agent: typeof agents.$inferSelect) {
     const runtimeConfig = parseObject(agent.runtimeConfig);
     const heartbeat = parseObject(runtimeConfig.heartbeat);
@@ -818,6 +861,7 @@ export function heartbeatService(db: Db) {
       intervalSec: Math.max(0, asNumber(heartbeat.intervalSec, 0)),
       wakeOnDemand: asBoolean(heartbeat.wakeOnDemand ?? heartbeat.wakeOnAssignment ?? heartbeat.wakeOnOnDemand ?? heartbeat.wakeOnAutomation, true),
       maxConcurrentRuns: normalizeMaxConcurrentRuns(heartbeat.maxConcurrentRuns),
+      allowTimerForHighCostAdapter: asBoolean(heartbeat.allowTimerForHighCostAdapter, false),
     };
   }
 
@@ -993,9 +1037,14 @@ export function heartbeatService(db: Db) {
       .where(eq(agentRuntimeState.agentId, agent.id));
 
     if (additionalCostCents > 0 || hasTokenUsage) {
+      const ctx = parseObject(run.contextSnapshot);
+      const issueId = readNonEmptyString(ctx.issueId) ?? undefined;
+      const projectId = readNonEmptyString(ctx.projectId) ?? undefined;
       await db.insert(costEvents).values({
         companyId: agent.companyId,
         agentId: agent.id,
+        issueId: issueId ?? null,
+        projectId: projectId ?? null,
         provider: result.provider ?? "unknown",
         model: result.model ?? "unknown",
         inputTokens,
@@ -1079,6 +1128,43 @@ export function heartbeatService(db: Db) {
       return;
     }
 
+    // Budget guard (P0): refuse to invoke adapters once the agent monthly budget is exhausted.
+    // This is intentionally conservative and easy to roll back (no schema changes).
+    const budgetMonthlyCents = Number(agent.budgetMonthlyCents ?? 0);
+    const spentMonthlyCents = Number(agent.spentMonthlyCents ?? 0);
+    if (Number.isFinite(budgetMonthlyCents) && budgetMonthlyCents > 0 && spentMonthlyCents >= budgetMonthlyCents) {
+      const now = new Date();
+      await setRunStatus(runId, "failed", {
+        error: `Budget exceeded for agent "${agent.name}" (${spentMonthlyCents}/${budgetMonthlyCents} cents this month)`,
+        errorCode: "budget_exceeded",
+        finishedAt: now,
+      });
+      await setWakeupStatus(run.wakeupRequestId, "failed", {
+        finishedAt: now,
+        error: "budget_exceeded",
+      });
+      const failedRun = await getRun(runId);
+      if (failedRun) {
+        await appendRunEvent(failedRun, 1, {
+          eventType: "lifecycle",
+          stream: "system",
+          level: "warn",
+          message: "run blocked by budget guard",
+          payload: {
+            budgetMonthlyCents,
+            spentMonthlyCents,
+            agentId: agent.id,
+            agentName: agent.name,
+          },
+        });
+        await releaseIssueExecutionAndPromote(failedRun);
+      }
+      await finalizeAgentStatus(agent.id, "failed");
+      await startNextQueuedRunForAgent(agent.id);
+      runningProcesses.delete(runId);
+      return;
+    }
+
     const runtime = await ensureRuntimeState(agent);
     const context = parseObject(run.contextSnapshot);
     const taskKey = deriveTaskKey(context, null);
@@ -1105,6 +1191,44 @@ export function heartbeatService(db: Db) {
     const issueExecutionWorkspaceSettings = parseIssueExecutionWorkspaceSettings(
       issueAssigneeConfig?.executionWorkspaceSettings,
     );
+    // Per-issue budget guard (Phase 4): if issue has budgetCents in executionWorkspaceSettings, block when spent >= budget.
+    const rawSettings = issueAssigneeConfig?.executionWorkspaceSettings;
+    const issueBudgetCents =
+      typeof rawSettings === "object" &&
+      rawSettings !== null &&
+      typeof (rawSettings as Record<string, unknown>).budgetCents === "number"
+        ? Math.max(0, Math.floor((rawSettings as Record<string, unknown>).budgetCents as number))
+        : 0;
+    if (issueId && issueBudgetCents > 0) {
+      const issueSpentCents = await costService(db).getSpentCentsForIssue(agent.companyId, issueId);
+      if (issueSpentCents >= issueBudgetCents) {
+        const now = new Date();
+        await setRunStatus(runId, "failed", {
+          error: `Issue budget exceeded (${issueSpentCents}/${issueBudgetCents} cents)`,
+          errorCode: "issue_budget_exceeded",
+          finishedAt: now,
+        });
+        await setWakeupStatus(run.wakeupRequestId, "failed", {
+          finishedAt: now,
+          error: "issue_budget_exceeded",
+        });
+        const failedRun = await getRun(runId);
+        if (failedRun) {
+          await appendRunEvent(failedRun, 1, {
+            eventType: "lifecycle",
+            stream: "system",
+            level: "warn",
+            message: "run blocked by issue budget guard",
+            payload: { budgetCents: issueBudgetCents, spent: issueSpentCents, issueId },
+          });
+          await releaseIssueExecutionAndPromote(failedRun);
+        }
+        await finalizeAgentStatus(agent.id, "failed");
+        await startNextQueuedRunForAgent(agent.id);
+        runningProcesses.delete(runId);
+        return;
+      }
+    }
     const contextProjectId = readNonEmptyString(context.projectId);
     const executionProjectId = issueAssigneeConfig?.projectId ?? contextProjectId;
     const projectExecutionWorkspacePolicy = executionProjectId
@@ -1226,6 +1350,33 @@ export function heartbeatService(db: Db) {
     }
     if (executionWorkspace.projectId && !readNonEmptyString(context.projectId)) {
       context.projectId = executionWorkspace.projectId;
+    }
+    if (executionWorkspace.cwd) {
+      try {
+        const contextDbPath = path.join(executionWorkspace.cwd, ".paperclip", "context.db");
+        const contextStore = new SqliteContextStore({ dbPath: contextDbPath });
+        const scope = {
+          projectRoot: executionWorkspace.cwd,
+          issueId: readNonEmptyString(context.issueId) ?? undefined,
+          taskKey: readNonEmptyString(context.taskKey) ?? undefined,
+        };
+        const maxContextChars = getMaxContextBlockChars();
+        const maxSnapshots = getMaxContextPriorSnapshots();
+        const contextBlock = await buildContext(contextStore, scope, {
+          maxLength: maxContextChars,
+          maxSnapshots,
+        });
+        let blockText = serializeContextBlock(contextBlock);
+        if (blockText.length > maxContextChars) {
+          const originalLen = blockText.length;
+          blockText = blockText.slice(0, maxContextChars - 50) + "\n\n[... context truncated by size limit ...]";
+          logger.debug({ cwd: executionWorkspace.cwd, originalLen }, "paperclipContextBlock truncated");
+        }
+        context.paperclipContextBlock = blockText;
+        contextStore.close();
+      } catch (contextErr) {
+        logger.debug({ err: contextErr, cwd: executionWorkspace.cwd }, "context-manager buildContext skipped");
+      }
     }
     const runtimeSessionFallback = taskKey || resetTaskSession ? null : runtime.sessionId;
     const previousSessionDisplayId = truncateDisplayId(
@@ -1470,6 +1621,34 @@ export function heartbeatService(db: Db) {
           }
         }
       }
+      if (executionWorkspace.cwd) {
+        try {
+          const contextDbPath = path.join(executionWorkspace.cwd, ".paperclip", "context.db");
+          const contextStore = new SqliteContextStore({ dbPath: contextDbPath });
+          const rawSnapshot = adapterResult.resultJson?.paperclipDiffSnapshot as Record<string, unknown> | undefined;
+          const snapshotInput = rawSnapshot && typeof rawSnapshot === "object"
+            ? normalizeDiffSnapshotInput({
+                taskId: readNonEmptyString(context.issueId ?? context.taskId) ?? run.id,
+                runId: run.id,
+                workerId: agent.id,
+                touchedFiles: Array.isArray(rawSnapshot.touchedFiles) ? rawSnapshot.touchedFiles as string[] : undefined,
+                signatureChanges: typeof rawSnapshot.signatureChanges === "object" ? (rawSnapshot.signatureChanges as Record<string, unknown>) : undefined,
+                newDependencies: typeof rawSnapshot.newDependencies === "object" ? (rawSnapshot.newDependencies as Record<string, unknown>) : undefined,
+                brokenContracts: typeof rawSnapshot.brokenContracts === "object" ? (rawSnapshot.brokenContracts as Record<string, unknown>) : undefined,
+                plainSummary: typeof rawSnapshot.plainSummary === "string" ? rawSnapshot.plainSummary : undefined,
+              })
+            : normalizeDiffSnapshotInput({
+                taskId: readNonEmptyString(context.issueId ?? context.taskId) ?? run.id,
+                runId: run.id,
+                workerId: agent.id,
+                plainSummary: adapterResult.summary ?? (adapterResult.errorMessage ?? "").slice(0, 500),
+              });
+          await writeDiffSnapshot(contextStore, snapshotInput);
+          contextStore.close();
+        } catch (snapshotErr) {
+          logger.debug({ err: snapshotErr, runId: run.id }, "context-manager writeDiffSnapshot skipped");
+        }
+      }
       const nextSessionState = resolveNextSessionState({
         codec: sessionCodec,
         adapterResult,
@@ -1510,6 +1689,8 @@ export function heartbeatService(db: Db) {
               ...(adapterResult.usage ?? {}),
               ...(adapterResult.costUsd != null ? { costUsd: adapterResult.costUsd } : {}),
               ...(adapterResult.billingType ? { billingType: adapterResult.billingType } : {}),
+              ...(adapterResult.provider ? { provider: adapterResult.provider } : {}),
+              ...(adapterResult.model ? { model: adapterResult.model } : {}),
             } as Record<string, unknown>)
           : null;
 
@@ -1860,6 +2041,18 @@ export function heartbeatService(db: Db) {
       return null;
     }
 
+    // P0-1: High-cost adapters (e.g. openclaw_gateway) block timer/scheduler by default to avoid
+    // background burn. Manual wakeup and comment-triggered wakeup are allowed. Opt-in via
+    // runtimeConfig.heartbeat.allowTimerForHighCostAdapter = true to re-enable timer for this agent.
+    if (
+      source === "timer" &&
+      isHighCostAdapter(agent.adapterType) &&
+      !policy.allowTimerForHighCostAdapter
+    ) {
+      await writeSkippedRequest("high_cost_adapter.timer_blocked_by_default");
+      return null;
+    }
+
     const bypassIssueExecutionLock =
       reason === "issue_comment_mentioned" ||
       readNonEmptyString(enrichedContextSnapshot.wakeReason) === "issue_comment_mentioned";
@@ -1923,6 +2116,37 @@ export function heartbeatService(db: Db) {
               updatedAt: new Date(),
             })
             .where(eq(issues.id, issue.id));
+        }
+
+        if (!activeExecutionRun) {
+          const sameAgentIssueRun = await tx
+            .select()
+            .from(heartbeatRuns)
+            .where(
+              and(
+                eq(heartbeatRuns.companyId, issue.companyId),
+                eq(heartbeatRuns.agentId, agentId),
+                inArray(heartbeatRuns.status, ["queued", "running"]),
+              ),
+            )
+            .orderBy(
+              sql`case when ${heartbeatRuns.status} = 'running' then 0 else 1 end`,
+              asc(heartbeatRuns.createdAt),
+            )
+            .then((rows) => rows.find((row) => runIssueId(row) === issue.id) ?? null);
+
+          if (sameAgentIssueRun) {
+            activeExecutionRun = sameAgentIssueRun;
+            await tx
+              .update(issues)
+              .set({
+                executionRunId: sameAgentIssueRun.id,
+                executionAgentNameKey: agentNameKey,
+                executionLockedAt: new Date(),
+                updatedAt: new Date(),
+              })
+              .where(eq(issues.id, issue.id));
+          }
         }
 
         if (!activeExecutionRun) {
@@ -2071,6 +2295,45 @@ export function heartbeatService(db: Db) {
             requestedByActorId: opts.requestedByActorId ?? null,
             idempotencyKey: opts.idempotencyKey ?? null,
           });
+
+          return { kind: "deferred" as const };
+        }
+
+        const sameAgentDeferred = await tx
+          .select()
+          .from(agentWakeupRequests)
+          .where(
+            and(
+              eq(agentWakeupRequests.companyId, issue.companyId),
+              eq(agentWakeupRequests.agentId, agentId),
+              eq(agentWakeupRequests.status, "deferred_issue_execution"),
+            ),
+          )
+          .orderBy(asc(agentWakeupRequests.requestedAt))
+          .then((rows) => rows.find((row) => wakeupRequestIssueId(row) === issue.id) ?? null);
+
+        if (sameAgentDeferred) {
+          const sameAgentDeferredPayload = parseObject(sameAgentDeferred.payload);
+          const sameAgentDeferredContext = parseObject(sameAgentDeferredPayload[DEFERRED_WAKE_CONTEXT_KEY]);
+          const mergedDeferredContext = mergeCoalescedContextSnapshot(
+            sameAgentDeferredContext,
+            enrichedContextSnapshot,
+          );
+          const mergedDeferredPayload = {
+            ...sameAgentDeferredPayload,
+            ...(payload ?? {}),
+            issueId,
+            [DEFERRED_WAKE_CONTEXT_KEY]: mergedDeferredContext,
+          };
+
+          await tx
+            .update(agentWakeupRequests)
+            .set({
+              payload: mergedDeferredPayload,
+              coalescedCount: (sameAgentDeferred.coalescedCount ?? 0) + 1,
+              updatedAt: new Date(),
+            })
+            .where(eq(agentWakeupRequests.id, sameAgentDeferred.id));
 
           return { kind: "deferred" as const };
         }

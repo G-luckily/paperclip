@@ -29,13 +29,8 @@ import {
 } from "lucide-react";
 
 export function Companies() {
-  const {
-    companies,
-    selectedCompanyId,
-    setSelectedCompanyId,
-    loading,
-    error,
-  } = useCompany();
+  const { companies, selectedCompanyId, setSelectedCompanyId, loading, error } =
+    useCompany();
   const { openOnboarding } = useDialog();
   const { setBreadcrumbs } = useBreadcrumbs();
   const queryClient = useQueryClient();
@@ -69,7 +64,7 @@ export function Companies() {
   });
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Companies" }]);
+    setBreadcrumbs([{ label: "公司" }]);
   }, [setBreadcrumbs]);
 
   function startEdit(companyId: string, currentName: string) {
@@ -97,7 +92,9 @@ export function Companies() {
       </div>
 
       <div className="h-6">
-        {loading && <p className="text-sm text-muted-foreground">Loading companies...</p>}
+        {loading && (
+          <p className="text-sm text-muted-foreground">Loading companies...</p>
+        )}
         {error && <p className="text-sm text-destructive">{error.message}</p>}
       </div>
 
@@ -112,7 +109,7 @@ export function Companies() {
           const budgetPct =
             company.budgetMonthlyCents > 0
               ? Math.round(
-                  (company.spentMonthlyCents / company.budgetMonthlyCents) * 100,
+                  (company.spentMonthlyCents / company.budgetMonthlyCents) * 100
                 )
               : 0;
 
@@ -160,20 +157,26 @@ export function Companies() {
                       >
                         <Check className="h-3.5 w-3.5 text-green-500" />
                       </Button>
-                      <Button variant="ghost" size="icon-xs" onClick={cancelEdit}>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={cancelEdit}
+                      >
                         <X className="h-3.5 w-3.5 text-muted-foreground" />
                       </Button>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-base">{company.name}</h3>
+                      <h3 className="font-semibold text-base">
+                        {company.name}
+                      </h3>
                       <span
                         className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
                           company.status === "active"
                             ? "bg-green-500/10 text-green-600 dark:text-green-400"
                             : company.status === "paused"
-                              ? "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
-                              : "bg-muted text-muted-foreground"
+                            ? "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
+                            : "bg-muted text-muted-foreground"
                         }`}
                       >
                         {company.status}
@@ -248,9 +251,15 @@ export function Companies() {
                   <DollarSign className="h-3.5 w-3.5" />
                   <span>
                     {formatCents(company.spentMonthlyCents)}
-                    {company.budgetMonthlyCents > 0
-                      ? <> / {formatCents(company.budgetMonthlyCents)} <span className="text-xs">({budgetPct}%)</span></>
-                      : <span className="text-xs ml-1">Unlimited budget</span>}
+                    {company.budgetMonthlyCents > 0 ? (
+                      <>
+                        {" "}
+                        / {formatCents(company.budgetMonthlyCents)}{" "}
+                        <span className="text-xs">({budgetPct}%)</span>
+                      </>
+                    ) : (
+                      <span className="text-xs ml-1">Unlimited budget</span>
+                    )}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 ml-auto">

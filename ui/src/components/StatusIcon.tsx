@@ -1,13 +1,37 @@
 import { useState } from "react";
 import { cn } from "../lib/utils";
 import { issueStatusIcon, issueStatusIconDefault } from "../lib/status-colors";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 
-const allStatuses = ["backlog", "todo", "in_progress", "in_review", "done", "cancelled", "blocked"];
+const allStatuses = [
+  "backlog",
+  "todo",
+  "in_progress",
+  "in_review",
+  "done",
+  "cancelled",
+  "blocked",
+];
 
+const STATUS_ZH: Record<string, string> = {
+  backlog: "待处理",
+  todo: "待办",
+  in_progress: "进行中",
+  in_review: "待审核",
+  blocked: "已阻塞",
+  done: "已完成",
+  cancelled: "已取消",
+};
 function statusLabel(status: string): string {
-  return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return (
+    STATUS_ZH[status] ??
+    status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+  );
 }
 
 interface StatusIconProps {
@@ -17,7 +41,12 @@ interface StatusIconProps {
   showLabel?: boolean;
 }
 
-export function StatusIcon({ status, onChange, className, showLabel }: StatusIconProps) {
+export function StatusIcon({
+  status,
+  onChange,
+  className,
+  showLabel,
+}: StatusIconProps) {
   const [open, setOpen] = useState(false);
   const colorClass = issueStatusIcon[status] ?? issueStatusIconDefault;
   const isDone = status === "done";
@@ -37,14 +66,24 @@ export function StatusIcon({ status, onChange, className, showLabel }: StatusIco
     </span>
   );
 
-  if (!onChange) return showLabel ? <span className="inline-flex items-center gap-1.5">{circle}<span className="text-sm">{statusLabel(status)}</span></span> : circle;
+  if (!onChange)
+    return showLabel ? (
+      <span className="inline-flex items-center gap-1.5">
+        {circle}
+        <span className="text-sm">{statusLabel(status)}</span>
+      </span>
+    ) : (
+      circle
+    );
 
   const trigger = showLabel ? (
     <button className="inline-flex items-center gap-1.5 cursor-pointer hover:bg-accent/50 rounded px-1 -mx-1 py-0.5 transition-colors">
       {circle}
       <span className="text-sm">{statusLabel(status)}</span>
     </button>
-  ) : circle;
+  ) : (
+    circle
+  );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -55,7 +94,10 @@ export function StatusIcon({ status, onChange, className, showLabel }: StatusIco
             key={s}
             variant="ghost"
             size="sm"
-            className={cn("w-full justify-start gap-2 text-xs", s === status && "bg-accent")}
+            className={cn(
+              "w-full justify-start gap-2 text-xs",
+              s === status && "bg-accent"
+            )}
             onClick={() => {
               onChange(s);
               setOpen(false);

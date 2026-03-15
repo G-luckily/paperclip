@@ -3,6 +3,8 @@
   "files": [],
   "references": [
     { "path": "./packages/adapter-utils" },
+    { "path": "./packages/context-manager" },
+    { "path": "./packages/context-extractor" },
     { "path": "./packages/shared" },
     { "path": "./packages/db" },
     { "path": "./packages/adapters/claude-local" },

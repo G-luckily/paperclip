@@ -5,10 +5,7 @@ import { useDialog } from "../context/DialogContext";
 import { useCompany } from "../context/CompanyContext";
 import { agentsApi } from "../api/agents";
 import { queryKeys } from "../lib/queryKeys";
-import {
-  Dialog,
-  DialogContent,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
   ArrowLeft,
@@ -121,7 +118,7 @@ export function NewAgentDialog() {
     >
       <DialogContent
         showCloseButton={false}
-        className="sm:max-w-md p-0 gap-0 overflow-hidden"
+        className="glass-panel sm:max-w-md p-0 gap-0 border-border/80 shadow-[0_24px_48px_rgba(0,0,0,0.12)] overflow-hidden"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
@@ -148,9 +145,9 @@ export function NewAgentDialog() {
                   <Sparkles className="h-6 w-6 text-foreground" />
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  We recommend letting your CEO handle agent setup — they know the
-                  org structure and can configure reporting, permissions, and
-                  adapters.
+                  We recommend letting your CEO handle agent setup — they know
+                  the org structure and can configure reporting, permissions,
+                  and adapters.
                 </p>
               </div>
 

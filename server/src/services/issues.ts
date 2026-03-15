@@ -1246,6 +1246,41 @@ export function issueService(db: Db) {
       return rows.filter(a => tokens.has(a.name.toLowerCase())).map(a => a.id);
     },
 
+    /** P0-2: Limit high-cost adapter (e.g. openclaw_gateway) mentions per comment to avoid fan-out.
+     *  Returns { allowed, skipped }; use `allowed` for wakeups, log when `skipped` non-empty. */
+    filterMentionedAgentsForHighCostLimit: async (
+      companyId: string,
+      mentionedIds: string[],
+    ): Promise<{ allowed: string[]; skipped: string[] }> => {
+      if (mentionedIds.length === 0) return { allowed: [], skipped: [] };
+      const HIGH_COST_ADAPTER_TYPES = new Set(["openclaw_gateway"]);
+      const MAX_HIGH_COST_MENTIONS_PER_COMMENT = 1;
+
+      const rows = await db
+        .select({ id: agents.id, adapterType: agents.adapterType })
+        .from(agents)
+        .where(and(eq(agents.companyId, companyId), inArray(agents.id, mentionedIds)));
+
+      const byId = new Map(rows.map((r) => [r.id, r.adapterType ?? ""]));
+      const normal: string[] = [];
+      const highCost: string[] = [];
+      for (const id of mentionedIds) {
+        const adapterType = byId.get(id) ?? "";
+        if (HIGH_COST_ADAPTER_TYPES.has(adapterType)) {
+          highCost.push(id);
+        } else {
+          normal.push(id);
+        }
+      }
+
+      const allowedHighCost = highCost.slice(0, MAX_HIGH_COST_MENTIONS_PER_COMMENT);
+      const skippedHighCost = highCost.slice(MAX_HIGH_COST_MENTIONS_PER_COMMENT);
+      return {
+        allowed: [...normal, ...allowedHighCost],
+        skipped: skippedHighCost,
+      };
+    },
+
     findMentionedProjectIds: async (issueId: string) => {
       const issue = await db
         .select({

@@ -1,8 +1,5 @@
 import type { AdapterConfigFieldsProps } from "../types";
-import {
-  Field,
-  DraftInput,
-} from "../../components/agent-config-primitives";
+import { Field, DraftInput } from "../../components/agent-config-primitives";
 import { ChoosePathButton } from "../../components/PathInstructionsModal";
 
 const inputClass =
@@ -28,7 +25,7 @@ export function OpenCodeLocalConfigFields({
               : eff(
                   "adapterConfig",
                   "instructionsFilePath",
-                  String(config.instructionsFilePath ?? ""),
+                  String(config.instructionsFilePath ?? "")
                 )
           }
           onCommit={(v) =>

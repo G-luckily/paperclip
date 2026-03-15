@@ -1,8 +1,10 @@
-import type {
+  import type {
   AgentAdapterType,
   AgentRole,
   AgentStatus,
+  CostTier,
 } from "../constants.js";
+import type { BlockedRunSummary } from "./issue.js";
 
 export interface AgentPermissions {
   canCreateAgents: boolean;
@@ -19,6 +21,7 @@ export interface Agent {
   status: AgentStatus;
   reportsTo: string | null;
   capabilities: string | null;
+  costTier: CostTier;
   adapterType: AgentAdapterType;
   adapterConfig: Record<string, unknown>;
   runtimeConfig: Record<string, unknown>;
@@ -69,3 +72,13 @@ export interface AdapterEnvironmentTestResult {
   checks: AdapterEnvironmentCheck[];
   testedAt: string;
 }
+
+export type BudgetStatus = "UNDER_LIMIT" | "OVER_LIMIT" | "UNCONFIGURED";
+
+export interface AgentBudgetSummary {
+  budgetMonthlyCents: number | null;
+  spentMonthlyCents: number;
+  status: BudgetStatus;
+  blockedRuns: BlockedRunSummary[];
+}
+

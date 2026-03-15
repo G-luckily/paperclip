@@ -1,21 +1,25 @@
 import { useEffect, useState } from "react";
 import { Link } from "@/lib/router";
 import { X } from "lucide-react";
-import { useToast, type ToastItem, type ToastTone } from "../context/ToastContext";
+import {
+  useToast,
+  type ToastItem,
+  type ToastTone,
+} from "../context/ToastContext";
 import { cn } from "../lib/utils";
 
 const toneClasses: Record<ToastTone, string> = {
-  info: "border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-500/25 dark:bg-sky-950/60 dark:text-sky-100",
-  success: "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/25 dark:bg-emerald-950/60 dark:text-emerald-100",
-  warn: "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/25 dark:bg-amber-950/60 dark:text-amber-100",
-  error: "border-red-300 bg-red-50 text-red-900 dark:border-red-500/30 dark:bg-red-950/60 dark:text-red-100",
+  info: "border-[#BFDBFE] bg-white text-[#1E3A8A]",
+  success: "border-[#A7F3D0] bg-white text-[#065F46]",
+  warn: "border-[#FDE68A] bg-white text-[#92400E]",
+  error: "border-[#FECACA] bg-white text-[#991B1B]",
 };
 
 const toneDotClasses: Record<ToastTone, string> = {
-  info: "bg-sky-500 dark:bg-sky-400",
-  success: "bg-emerald-500 dark:bg-emerald-400",
-  warn: "bg-amber-500 dark:bg-amber-400",
-  error: "bg-red-500 dark:bg-red-400",
+  info: "bg-[#2563EB]",
+  success: "bg-[#10B981]",
+  warn: "bg-[#F59E0B]",
+  error: "bg-[#EF4444]",
 };
 
 function AnimatedToast({
@@ -35,19 +39,22 @@ function AnimatedToast({
   return (
     <li
       className={cn(
-        "pointer-events-auto rounded-sm border shadow-lg backdrop-blur-xl transition-[transform,opacity] duration-200 ease-out",
-        visible
-          ? "translate-y-0 opacity-100"
-          : "translate-y-3 opacity-0",
-        toneClasses[toast.tone],
+        "pointer-events-auto rounded-[14px] border shadow-[0_12px_28px_rgba(15,23,42,0.16)] transition-[transform,opacity] duration-200 ease-out",
+        visible ? "translate-x-0 opacity-100" : "translate-x-6 opacity-0",
+        toneClasses[toast.tone]
       )}
     >
-      <div className="flex items-start gap-3 px-3 py-2.5">
-        <span className={cn("mt-1 h-2 w-2 shrink-0 rounded-full", toneDotClasses[toast.tone])} />
+      <div className="flex items-start gap-3 px-4 py-3">
+        <span
+          className={cn(
+            "mt-1 h-2.5 w-2.5 shrink-0 rounded-full",
+            toneDotClasses[toast.tone]
+          )}
+        />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold leading-5">{toast.title}</p>
           {toast.body && (
-            <p className="mt-1 text-xs leading-4 opacity-70">
+            <p className="mt-1 text-xs leading-4 text-[#475569]">
               {toast.body}
             </p>
           )}
@@ -55,7 +62,7 @@ function AnimatedToast({
             <Link
               to={toast.action.href}
               onClick={() => onDismiss(toast.id)}
-              className="mt-2 inline-flex text-xs font-medium underline underline-offset-4 hover:opacity-90"
+              className="mt-2 inline-flex text-xs font-medium text-[#2563EB] underline underline-offset-4 hover:opacity-90"
             >
               {toast.action.label}
             </Link>
@@ -63,9 +70,9 @@ function AnimatedToast({
         </div>
         <button
           type="button"
-          aria-label="Dismiss notification"
+          aria-label="关闭通知"
           onClick={() => onDismiss(toast.id)}
-          className="mt-0.5 shrink-0 rounded p-1 opacity-50 hover:bg-black/10 hover:opacity-100 dark:hover:bg-white/10"
+          className="mt-0.5 shrink-0 rounded p-1 text-[#64748B] hover:bg-[#F1F5F9]"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -83,10 +90,10 @@ export function ToastViewport() {
     <aside
       aria-live="polite"
       aria-atomic="false"
-      className="pointer-events-none fixed bottom-3 left-3 z-[120] w-full max-w-sm px-1"
+      className="pointer-events-none fixed right-4 top-4 z-[120] w-full max-w-sm"
     >
-      <ol className="flex w-full flex-col-reverse gap-2">
-        {toasts.map((toast) => (
+      <ol className="flex w-full flex-col gap-2">
+        {toasts.slice(0, 3).map((toast) => (
           <AnimatedToast
             key={toast.id}
             toast={toast}

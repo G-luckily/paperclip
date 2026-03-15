@@ -34,3 +34,12 @@ export interface CostByAgent {
   subscriptionInputTokens: number;
   subscriptionOutputTokens: number;
 }
+
+export interface CostByModel {
+  model: string;
+  provider: string;
+  costCents: number;
+  inputTokens: number;
+  outputTokens: number;
+  runCount: number;
+}

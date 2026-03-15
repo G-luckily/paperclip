@@ -10,7 +10,12 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useCompany } from "../context/CompanyContext";
 import { useDialog } from "../context/DialogContext";
@@ -70,7 +75,7 @@ function SortableProjectItem({
           "flex items-center gap-2.5 px-3 py-1.5 text-[13px] font-medium transition-colors",
           activeProjectRef === routeRef || activeProjectRef === project.id
             ? "bg-accent text-foreground"
-            : "text-foreground/80 hover:bg-accent/50 hover:text-foreground",
+            : "text-foreground/80 hover:bg-accent/50 hover:text-foreground"
         )}
       >
         <span
@@ -104,7 +109,7 @@ export function SidebarProjects() {
 
   const visibleProjects = useMemo(
     () => (projects ?? []).filter((project: Project) => !project.archivedAt),
-    [projects],
+    [projects]
   );
   const { orderedProjects, persistOrder } = useProjectOrder({
     projects: visibleProjects,
@@ -112,12 +117,14 @@ export function SidebarProjects() {
     userId: currentUserId,
   });
 
-  const projectMatch = location.pathname.match(/^\/(?:[^/]+\/)?projects\/([^/]+)/);
+  const projectMatch = location.pathname.match(
+    /^\/(?:[^/]+\/)?projects\/([^/]+)/
+  );
   const activeProjectRef = projectMatch?.[1] ?? null;
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
-    }),
+    })
   );
 
   const handleDragEnd = useCallback(
@@ -132,7 +139,7 @@ export function SidebarProjects() {
 
       persistOrder(arrayMove(ids, oldIndex, newIndex));
     },
-    [orderedProjects, persistOrder],
+    [orderedProjects, persistOrder]
   );
 
   return (

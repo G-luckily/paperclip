@@ -66,6 +66,17 @@ export function costService(db: Db) {
       return event;
     },
 
+    /** Sum cost (cents) for a single issue. Used by per-issue budget guard. */
+    getSpentCentsForIssue: async (companyId: string, issueId: string): Promise<number> => {
+      const rows = await db
+        .select({
+          total: sql<number>`coalesce(sum(${costEvents.costCents}), 0)::int`,
+        })
+        .from(costEvents)
+        .where(and(eq(costEvents.companyId, companyId), eq(costEvents.issueId, issueId)));
+      return Number(rows[0]?.total ?? 0);
+    },
+
     summary: async (companyId: string, range?: CostDateRange) => {
       const company = await db
         .select()
@@ -153,6 +164,29 @@ export function costService(db: Db) {
       });
     },
 
+    byModel: async (companyId: string, range?: CostDateRange) => {
+      const conditions: ReturnType<typeof eq>[] = [eq(heartbeatRuns.companyId, companyId)];
+      if (range?.from) conditions.push(gte(heartbeatRuns.finishedAt, range.from));
+      if (range?.to) conditions.push(lte(heartbeatRuns.finishedAt, range.to));
+
+      const modelExpr = sql<string>`coalesce((${heartbeatRuns.usageJson} ->> 'model'), 'unknown')`;
+      const providerExpr = sql<string>`coalesce((${heartbeatRuns.usageJson} ->> 'provider'), 'unknown')`;
+
+      return db
+        .select({
+          model: modelExpr,
+          provider: providerExpr,
+          costCents: sql<number>`coalesce(sum(round(coalesce((${heartbeatRuns.usageJson} ->> 'costUsd')::numeric, 0) * 100)), 0)::int`,
+          inputTokens: sql<number>`coalesce(sum(coalesce((${heartbeatRuns.usageJson} ->> 'inputTokens')::int, 0)), 0)::int`,
+          outputTokens: sql<number>`coalesce(sum(coalesce((${heartbeatRuns.usageJson} ->> 'outputTokens')::int, 0)), 0)::int`,
+          runCount: sql<number>`count(*)::int`,
+        })
+        .from(heartbeatRuns)
+        .where(and(...conditions))
+        .groupBy(modelExpr, providerExpr)
+        .orderBy(desc(sql`coalesce(sum(round(coalesce((${heartbeatRuns.usageJson} ->> 'costUsd')::numeric, 0) * 100)), 0)::int`));
+    },
+
     byProject: async (companyId: string, range?: CostDateRange) => {
       const issueIdAsText = sql<string>`${issues.id}::text`;
       const runProjectLinks = db
@@ -184,7 +218,6 @@ export function costService(db: Db) {
       if (range?.to) conditions.push(lte(heartbeatRuns.finishedAt, range.to));
 
       const costCentsExpr = sql<number>`coalesce(sum(round(coalesce((${heartbeatRuns.usageJson} ->> 'costUsd')::numeric, 0) * 100)), 0)::int`;
-
       return db
         .select({
           projectId: runProjectLinks.projectId,

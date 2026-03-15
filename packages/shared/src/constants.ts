@@ -1,6 +1,9 @@
 export const COMPANY_STATUSES = ["active", "paused", "archived"] as const;
 export type CompanyStatus = (typeof COMPANY_STATUSES)[number];
 
+export const COST_TIERS = ["standard", "high"] as const;
+export type CostTier = (typeof COST_TIERS)[number];
+
 export const DEPLOYMENT_MODES = ["local_trusted", "authenticated"] as const;
 export type DeploymentMode = (typeof DEPLOYMENT_MODES)[number];
 
@@ -47,6 +50,83 @@ export const AGENT_ROLES = [
   "general",
 ] as const;
 export type AgentRole = (typeof AGENT_ROLES)[number];
+
+// Execution workbench state for frontend and orchestration telemetry.
+export const EXECUTION_TASK_STATUSES = [
+  "idle",
+  "planning",
+  "running",
+  "waiting_input",
+  "validating",
+  "packaging",
+  "blocked",
+  "failed",
+  "completed",
+] as const;
+export type ExecutionTaskStatus = (typeof EXECUTION_TASK_STATUSES)[number];
+
+export const CORE_EXECUTION_AGENT_NAMES = [
+  "director_agent",
+  "workflow_scheduler_agent",
+  "state_observer_agent",
+  "web_research_agent",
+  "browser_execution_agent",
+  "local_knowledge_agent",
+  "fact_validation_agent",
+  "content_generation_agent",
+  "delivery_archive_agent",
+] as const;
+export type CoreExecutionAgentName = (typeof CORE_EXECUTION_AGENT_NAMES)[number];
+
+export const SPECIALIST_AGENT_NAMES = [
+  "job_strategy_agent",
+  "resume_optimization_agent",
+  "research_support_agent",
+  "project_advancement_agent",
+  "ui_product_experience_agent",
+] as const;
+export type SpecialistAgentName = (typeof SPECIALIST_AGENT_NAMES)[number];
+
+export const EXECUTION_SKILLS = [
+  "task-decomposition",
+  "task-routing",
+  "retry-policy",
+  "human-checkpoint",
+  "web-search",
+  "source-triage",
+  "page-reader",
+  "freshness-check",
+  "browser-navigation",
+  "page-state-extraction",
+  "form-fill",
+  "download-and-rename",
+  "action-logging",
+  "cross-source-validation",
+  "credibility-scoring",
+  "contradiction-check",
+  "structured-writing",
+  "summary-synthesis",
+  "prompt-generation",
+  "file-naming-convention",
+  "folder-routing",
+  "version-stamp",
+  "output-packaging",
+] as const;
+export type ExecutionSkillName = (typeof EXECUTION_SKILLS)[number];
+
+export const EXECUTION_WORKFLOWS = [
+  "online_research_workflow",
+  "browser_execution_workflow",
+  "hybrid_material_production_workflow",
+] as const;
+export type ExecutionWorkflowName = (typeof EXECUTION_WORKFLOWS)[number];
+
+export const EXECUTION_ORG_LAYERS = [
+  "control_hub",
+  "capability_center",
+  "specialist_team",
+] as const;
+export type ExecutionOrgLayer = (typeof EXECUTION_ORG_LAYERS)[number];
 
 export const AGENT_ROLE_LABELS: Record<AgentRole, string> = {
   ceo: "CEO",

@@ -85,10 +85,15 @@ function hexToHue(hex: string): number {
   if (max === r) h = ((g - b) / d) % 6;
   else if (max === g) h = (b - r) / d + 2;
   else h = (r - g) / d + 4;
-  return ((h * 60) + 360) % 360;
+  return (h * 60 + 360) % 360;
 }
 
-function makeCompanyPatternDataUrl(seed: string, brandColor?: string | null, logicalSize = 22, cellSize = 2): string {
+function makeCompanyPatternDataUrl(
+  seed: string,
+  brandColor?: string | null,
+  logicalSize = 22,
+  cellSize = 2
+): string {
   if (typeof document === "undefined") return "";
 
   const canvas = document.createElement("canvas");
@@ -104,12 +109,12 @@ function makeCompanyPatternDataUrl(seed: string, brandColor?: string | null, log
   const [offR, offG, offB] = hslToRgb(
     hue,
     54 + Math.floor(rand() * 14),
-    36 + Math.floor(rand() * 12),
+    36 + Math.floor(rand() * 12)
   );
   const [onR, onG, onB] = hslToRgb(
     hue + (rand() > 0.5 ? 10 : -10),
     86 + Math.floor(rand() * 10),
-    82 + Math.floor(rand() * 10),
+    82 + Math.floor(rand() * 10)
   );
 
   const center = (logicalSize - 1) / 2;
@@ -117,7 +122,8 @@ function makeCompanyPatternDataUrl(seed: string, brandColor?: string | null, log
   const gradientAngle = rand() * Math.PI * 2;
   const gradientDirX = Math.cos(gradientAngle);
   const gradientDirY = Math.sin(gradientAngle);
-  const maxProjection = Math.abs(gradientDirX * half) + Math.abs(gradientDirY * half);
+  const maxProjection =
+    Math.abs(gradientDirX * half) + Math.abs(gradientDirY * half);
   const diagonalFrequency = 0.34 + rand() * 0.12;
   const antiDiagonalFrequency = 0.33 + rand() * 0.12;
   const diagonalPhase = rand() * Math.PI * 2;
@@ -138,8 +144,11 @@ function makeCompanyPatternDataUrl(seed: string, brandColor?: string | null, log
       // Side-to-side signal where visible gradient is produced by dither density.
       const projection = dx * gradientDirX + dy * gradientDirY;
       const gradient = (projection / maxProjection + 1) * 0.5;
-      const diagonal = Math.sin((dx + dy) * diagonalFrequency + diagonalPhase) * 0.5 + 0.5;
-      const antiDiagonal = Math.sin((dx - dy) * antiDiagonalFrequency + antiDiagonalPhase) * 0.5 + 0.5;
+      const diagonal =
+        Math.sin((dx + dy) * diagonalFrequency + diagonalPhase) * 0.5 + 0.5;
+      const antiDiagonal =
+        Math.sin((dx - dy) * antiDiagonalFrequency + antiDiagonalPhase) * 0.5 +
+        0.5;
       const hatch = diagonal * 0.5 + antiDiagonal * 0.5;
       const signal = Math.max(0, Math.min(1, gradient + (hatch - 0.5) * 0.22));
 
@@ -159,18 +168,23 @@ function makeCompanyPatternDataUrl(seed: string, brandColor?: string | null, log
   return canvas.toDataURL("image/png");
 }
 
-export function CompanyPatternIcon({ companyName, brandColor, className }: CompanyPatternIconProps) {
+export function CompanyPatternIcon({
+  companyName,
+  brandColor,
+  className,
+}: CompanyPatternIconProps) {
   const initial = companyName.trim().charAt(0).toUpperCase() || "?";
   const patternDataUrl = useMemo(
-    () => makeCompanyPatternDataUrl(companyName.trim().toLowerCase(), brandColor),
-    [companyName, brandColor],
+    () =>
+      makeCompanyPatternDataUrl(companyName.trim().toLowerCase(), brandColor),
+    [companyName, brandColor]
   );
 
   return (
     <div
       className={cn(
         "relative flex items-center justify-center w-11 h-11 text-base font-semibold text-white overflow-hidden",
-        className,
+        className
       )}
     >
       {patternDataUrl ? (

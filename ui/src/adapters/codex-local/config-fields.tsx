@@ -25,7 +25,8 @@ export function CodexLocalConfigFields({
   models,
 }: AdapterConfigFieldsProps) {
   const bypassEnabled =
-    config.dangerouslyBypassApprovalsAndSandbox === true || config.dangerouslyBypassSandbox === true;
+    config.dangerouslyBypassApprovalsAndSandbox === true ||
+    config.dangerouslyBypassSandbox === true;
 
   return (
     <>
@@ -38,7 +39,7 @@ export function CodexLocalConfigFields({
                 : eff(
                     "adapterConfig",
                     "instructionsFilePath",
-                    String(config.instructionsFilePath ?? ""),
+                    String(config.instructionsFilePath ?? "")
                   )
             }
             onCommit={(v) =>
@@ -62,7 +63,7 @@ export function CodexLocalConfigFields({
             : eff(
                 "adapterConfig",
                 "dangerouslyBypassApprovalsAndSandbox",
-                bypassEnabled,
+                bypassEnabled
               )
         }
         onChange={(v) =>
@@ -80,9 +81,7 @@ export function CodexLocalConfigFields({
             : eff("adapterConfig", "search", !!config.search)
         }
         onChange={(v) =>
-          isCreate
-            ? set!({ search: v })
-            : mark("adapterConfig", "search", v)
+          isCreate ? set!({ search: v }) : mark("adapterConfig", "search", v)
         }
       />
       <LocalWorkspaceRuntimeFields

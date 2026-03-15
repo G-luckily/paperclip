@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import { Link } from "@/lib/router";
 import { useQuery } from "@tanstack/react-query";
 import type { Issue, LiveEvent } from "@paperclipai/shared";
@@ -34,7 +40,9 @@ function readString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value : null;
 }
 
-function summarizeEntry(entry: TranscriptEntry): { text: string; tone: FeedTone } | null {
+function summarizeEntry(
+  entry: TranscriptEntry
+): { text: string; tone: FeedTone } | null {
   if (entry.kind === "assistant") {
     const text = entry.text.trim();
     return text ? { text, tone: "assistant" } : null;
@@ -77,11 +85,13 @@ function createFeedItem(
   options?: {
     streamingKind?: "assistant" | "thinking";
     preserveWhitespace?: boolean;
-  },
+  }
 ): FeedItem | null {
   if (!text.trim()) return null;
   const base = options?.preserveWhitespace ? text : text.trim();
-  const maxLength = options?.streamingKind ? MAX_STREAMING_TEXT_LENGTH : MAX_FEED_TEXT_LENGTH;
+  const maxLength = options?.streamingKind
+    ? MAX_STREAMING_TEXT_LENGTH
+    : MAX_FEED_TEXT_LENGTH;
   const normalized = base.length > maxLength ? base.slice(-maxLength) : base;
   return {
     id: `${run.id}:${nextId}`,
@@ -101,7 +111,7 @@ function parseStdoutChunk(
   chunk: string,
   ts: string,
   pendingByRun: Map<string, string>,
-  nextIdRef: MutableRefObject<number>,
+  nextIdRef: MutableRefObject<number>
 ): FeedItem[] {
   const pendingKey = `${run.id}:stdout`;
   const combined = `${pendingByRun.get(pendingKey) ?? ""}${chunk}`;
@@ -109,7 +119,11 @@ function parseStdoutChunk(
   pendingByRun.set(pendingKey, split.pop() ?? "");
   const adapter = getUIAdapter(run.adapterType);
 
-  const summarized: Array<{ text: string; tone: FeedTone; streamingKind?: "assistant" | "thinking" }> = [];
+  const summarized: Array<{
+    text: string;
+    tone: FeedTone;
+    streamingKind?: "assistant" | "thinking";
+  }> = [];
   const appendSummary = (entry: TranscriptEntry) => {
     if (entry.kind === "assistant" && entry.delta) {
       const text = entry.text;
@@ -118,7 +132,11 @@ function parseStdoutChunk(
       if (last && last.streamingKind === "assistant") {
         last.text += text;
       } else {
-        summarized.push({ text, tone: "assistant", streamingKind: "assistant" });
+        summarized.push({
+          text,
+          tone: "assistant",
+          streamingKind: "assistant",
+        });
       }
       return;
     }
@@ -130,7 +148,11 @@ function parseStdoutChunk(
       if (last && last.streamingKind === "thinking") {
         last.text += text;
       } else {
-        summarized.push({ text: `[thinking] ${text}`, tone: "info", streamingKind: "thinking" });
+        summarized.push({
+          text: `[thinking] ${text}`,
+          tone: "info",
+          streamingKind: "thinking",
+        });
       }
       return;
     }
@@ -146,7 +168,13 @@ function parseStdoutChunk(
     if (!trimmed) continue;
     const parsed = adapter.parseStdoutLine(trimmed, ts);
     if (parsed.length === 0) {
-      const fallback = createFeedItem(run, ts, trimmed, "info", nextIdRef.current++);
+      const fallback = createFeedItem(
+        run,
+        ts,
+        trimmed,
+        "info",
+        nextIdRef.current++
+      );
       if (fallback) items.push(fallback);
       continue;
     }
@@ -156,10 +184,17 @@ function parseStdoutChunk(
   }
 
   for (const summary of summarized) {
-    const item = createFeedItem(run, ts, summary.text, summary.tone, nextIdRef.current++, {
-      streamingKind: summary.streamingKind,
-      preserveWhitespace: !!summary.streamingKind,
-    });
+    const item = createFeedItem(
+      run,
+      ts,
+      summary.text,
+      summary.tone,
+      nextIdRef.current++,
+      {
+        streamingKind: summary.streamingKind,
+        preserveWhitespace: !!summary.streamingKind,
+      }
+    );
     if (item) items.push(item);
   }
 
@@ -171,7 +206,7 @@ function parseStderrChunk(
   chunk: string,
   ts: string,
   pendingByRun: Map<string, string>,
-  nextIdRef: MutableRefObject<number>,
+  nextIdRef: MutableRefObject<number>
 ): FeedItem[] {
   const pendingKey = `${run.id}:stderr`;
   const combined = `${pendingByRun.get(pendingKey) ?? ""}${chunk}`;
@@ -195,14 +230,17 @@ interface ActiveAgentsPanelProps {
 }
 
 export function ActiveAgentsPanel({ companyId }: ActiveAgentsPanelProps) {
-  const [feedByRun, setFeedByRun] = useState<Map<string, FeedItem[]>>(new Map());
+  const [feedByRun, setFeedByRun] = useState<Map<string, FeedItem[]>>(
+    new Map()
+  );
   const seenKeysRef = useRef(new Set<string>());
   const pendingByRunRef = useRef(new Map<string, string>());
   const nextIdRef = useRef(1);
 
   const { data: liveRuns } = useQuery({
     queryKey: [...queryKeys.liveRuns(companyId), "dashboard"],
-    queryFn: () => heartbeatsApi.liveRunsForCompany(companyId, MIN_DASHBOARD_RUNS),
+    queryFn: () =>
+      heartbeatsApi.liveRunsForCompany(companyId, MIN_DASHBOARD_RUNS),
   });
 
   const runs = liveRuns ?? [];
@@ -221,7 +259,10 @@ export function ActiveAgentsPanel({ companyId }: ActiveAgentsPanelProps) {
   }, [issues]);
 
   const runById = useMemo(() => new Map(runs.map((r) => [r.id, r])), [runs]);
-  const activeRunIds = useMemo(() => new Set(runs.filter(isRunActive).map((r) => r.id)), [runs]);
+  const activeRunIds = useMemo(
+    () => new Set(runs.filter(isRunActive).map((r) => r.id)),
+    [runs]
+  );
 
   // Clean up pending buffers for runs that ended
   useEffect(() => {
@@ -293,7 +334,9 @@ export function ActiveAgentsPanel({ companyId }: ActiveAgentsPanelProps) {
     const connect = () => {
       if (closed) return;
       const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-      const url = `${protocol}://${window.location.host}/api/companies/${encodeURIComponent(companyId)}/events/ws`;
+      const url = `${protocol}://${
+        window.location.host
+      }/api/companies/${encodeURIComponent(companyId)}/events/ws`;
       socket = new WebSocket(url);
 
       socket.onmessage = (message) => {
@@ -316,27 +359,50 @@ export function ActiveAgentsPanel({ companyId }: ActiveAgentsPanelProps) {
         if (!run) return;
 
         if (event.type === "heartbeat.run.event") {
-          const seq = typeof payload["seq"] === "number" ? payload["seq"] : null;
+          const seq =
+            typeof payload["seq"] === "number" ? payload["seq"] : null;
           const eventType = readString(payload["eventType"]) ?? "event";
           const messageText = readString(payload["message"]) ?? eventType;
-          const dedupeKey = `${runId}:event:${seq ?? `${eventType}:${messageText}:${event.createdAt}`}`;
+          const dedupeKey = `${runId}:event:${
+            seq ?? `${eventType}:${messageText}:${event.createdAt}`
+          }`;
           if (seenKeysRef.current.has(dedupeKey)) return;
           seenKeysRef.current.add(dedupeKey);
           if (seenKeysRef.current.size > 6000) seenKeysRef.current.clear();
-          const tone = eventType === "error" ? "error" : eventType === "lifecycle" ? "warn" : "info";
-          const item = createFeedItem(run, event.createdAt, messageText, tone, nextIdRef.current++);
+          const tone =
+            eventType === "error"
+              ? "error"
+              : eventType === "lifecycle"
+              ? "warn"
+              : "info";
+          const item = createFeedItem(
+            run,
+            event.createdAt,
+            messageText,
+            tone,
+            nextIdRef.current++
+          );
           if (item) appendItems(run.id, [item]);
           return;
         }
 
         if (event.type === "heartbeat.run.status") {
           const status = readString(payload["status"]) ?? "updated";
-          const dedupeKey = `${runId}:status:${status}:${readString(payload["finishedAt"]) ?? ""}`;
+          const dedupeKey = `${runId}:status:${status}:${
+            readString(payload["finishedAt"]) ?? ""
+          }`;
           if (seenKeysRef.current.has(dedupeKey)) return;
           seenKeysRef.current.add(dedupeKey);
           if (seenKeysRef.current.size > 6000) seenKeysRef.current.clear();
-          const tone = status === "failed" || status === "timed_out" ? "error" : "warn";
-          const item = createFeedItem(run, event.createdAt, `run ${status}`, tone, nextIdRef.current++);
+          const tone =
+            status === "failed" || status === "timed_out" ? "error" : "warn";
+          const item = createFeedItem(
+            run,
+            event.createdAt,
+            `run ${status}`,
+            tone,
+            nextIdRef.current++
+          );
           if (item) appendItems(run.id, [item]);
           return;
         }
@@ -344,12 +410,31 @@ export function ActiveAgentsPanel({ companyId }: ActiveAgentsPanelProps) {
         if (event.type === "heartbeat.run.log") {
           const chunk = readString(payload["chunk"]);
           if (!chunk) return;
-          const stream = readString(payload["stream"]) === "stderr" ? "stderr" : "stdout";
+          const stream =
+            readString(payload["stream"]) === "stderr" ? "stderr" : "stdout";
           if (stream === "stderr") {
-            appendItems(run.id, parseStderrChunk(run, chunk, event.createdAt, pendingByRunRef.current, nextIdRef));
+            appendItems(
+              run.id,
+              parseStderrChunk(
+                run,
+                chunk,
+                event.createdAt,
+                pendingByRunRef.current,
+                nextIdRef
+              )
+            );
             return;
           }
-          appendItems(run.id, parseStdoutChunk(run, chunk, event.createdAt, pendingByRunRef.current, nextIdRef));
+          appendItems(
+            run.id,
+            parseStdoutChunk(
+              run,
+              chunk,
+              event.createdAt,
+              pendingByRunRef.current,
+              nextIdRef
+            )
+          );
         }
       };
 
@@ -423,12 +508,14 @@ function AgentRunCard({
   }, [feed.length]);
 
   return (
-    <div className={cn(
-      "flex flex-col rounded-lg border overflow-hidden min-h-[200px]",
-      isActive
-        ? "border-blue-500/30 bg-background/80 shadow-[0_0_12px_rgba(59,130,246,0.08)]"
-        : "border-border bg-background/50",
-    )}>
+    <div
+      className={cn(
+        "flex flex-col rounded-lg border overflow-hidden min-h-[200px]",
+        isActive
+          ? "border-blue-500/30 bg-background/80 shadow-[0_0_12px_rgba(59,130,246,0.08)]"
+          : "border-border bg-background/50"
+      )}
+    >
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-border/50">
         <div className="flex items-center gap-2 min-w-0">
@@ -444,7 +531,9 @@ function AgentRunCard({
           )}
           <Identity name={run.agentName} size="sm" />
           {isActive && (
-            <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Live</span>
+            <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400">
+              Live
+            </span>
           )}
         </div>
         <Link
@@ -462,9 +551,17 @@ function AgentRunCard({
             to={`/issues/${issue?.identifier ?? run.issueId}`}
             className={cn(
               "hover:underline min-w-0 line-clamp-2 min-h-[2rem]",
-              isActive ? "text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300" : "text-muted-foreground hover:text-foreground",
+              isActive
+                ? "text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300"
+                : "text-muted-foreground hover:text-foreground"
             )}
-            title={issue?.title ? `${issue?.identifier ?? run.issueId.slice(0, 8)} - ${issue.title}` : issue?.identifier ?? run.issueId.slice(0, 8)}
+            title={
+              issue?.title
+                ? `${issue?.identifier ?? run.issueId.slice(0, 8)} - ${
+                    issue.title
+                  }`
+                : issue?.identifier ?? run.issueId.slice(0, 8)
+            }
           >
             {issue?.identifier ?? run.issueId.slice(0, 8)}
             {issue?.title ? ` - ${issue.title}` : ""}
@@ -473,13 +570,20 @@ function AgentRunCard({
       )}
 
       {/* Feed body */}
-      <div ref={bodyRef} className="flex-1 max-h-[140px] overflow-y-auto p-2 font-mono text-[11px] space-y-1">
+      <div
+        ref={bodyRef}
+        className="flex-1 max-h-[140px] overflow-y-auto p-2 font-mono text-[11px] space-y-1"
+      >
         {isActive && recent.length === 0 && (
-          <div className="text-xs text-muted-foreground">Waiting for output...</div>
+          <div className="text-xs text-muted-foreground">
+            Waiting for output...
+          </div>
         )}
         {!isActive && recent.length === 0 && (
           <div className="text-xs text-muted-foreground">
-            {run.finishedAt ? `Finished ${relativeTime(run.finishedAt)}` : `Started ${relativeTime(run.createdAt)}`}
+            {run.finishedAt
+              ? `Finished ${relativeTime(run.finishedAt)}`
+              : `Started ${relativeTime(run.createdAt)}`}
           </div>
         )}
         {recent.map((item, index) => (
@@ -487,18 +591,25 @@ function AgentRunCard({
             key={item.id}
             className={cn(
               "flex gap-2 items-start",
-              index === recent.length - 1 && isActive && "animate-in fade-in slide-in-from-bottom-1 duration-300",
+              index === recent.length - 1 &&
+                isActive &&
+                "animate-in fade-in slide-in-from-bottom-1 duration-300"
             )}
           >
-            <span className="text-[10px] text-muted-foreground shrink-0">{relativeTime(item.ts)}</span>
-            <span className={cn(
-              "min-w-0 break-words",
-              item.tone === "error" && "text-red-600 dark:text-red-300",
-              item.tone === "warn" && "text-amber-600 dark:text-amber-300",
-              item.tone === "assistant" && "text-emerald-700 dark:text-emerald-200",
-              item.tone === "tool" && "text-cyan-600 dark:text-cyan-300",
-              item.tone === "info" && "text-foreground/80",
-            )}>
+            <span className="text-[10px] text-muted-foreground shrink-0">
+              {relativeTime(item.ts)}
+            </span>
+            <span
+              className={cn(
+                "min-w-0 break-words",
+                item.tone === "error" && "text-red-600 dark:text-red-300",
+                item.tone === "warn" && "text-amber-600 dark:text-amber-300",
+                item.tone === "assistant" &&
+                  "text-emerald-700 dark:text-emerald-200",
+                item.tone === "tool" && "text-cyan-600 dark:text-cyan-300",
+                item.tone === "info" && "text-foreground/80"
+              )}
+            >
               {item.text}
             </span>
           </div>

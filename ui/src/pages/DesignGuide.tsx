@@ -128,7 +128,13 @@ import { Identity } from "@/components/Identity";
 /*  Section wrapper                                                    */
 /* ------------------------------------------------------------------ */
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="space-y-4">
       <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
@@ -140,7 +146,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function SubSection({ title, children }: { title: string; children: React.ReactNode }) {
+function SubSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="space-y-3">
       <h4 className="text-sm font-medium">{title}</h4>
@@ -203,17 +215,40 @@ export function DesignGuide() {
       {/* ============================================================ */}
       <Section title="Component Coverage">
         <p className="text-sm text-muted-foreground">
-          This page should be updated when new UI primitives or app-level patterns ship.
+          This page should be updated when new UI primitives or app-level
+          patterns ship.
         </p>
         <div className="grid gap-6 md:grid-cols-2">
           <SubSection title="UI primitives">
             <div className="flex flex-wrap gap-2">
               {[
-                "avatar", "badge", "breadcrumb", "button", "card", "checkbox", "collapsible",
-                "command", "dialog", "dropdown-menu", "input", "label", "popover", "scroll-area",
-                "select", "separator", "sheet", "skeleton", "tabs", "textarea", "tooltip",
+                "avatar",
+                "badge",
+                "breadcrumb",
+                "button",
+                "card",
+                "checkbox",
+                "collapsible",
+                "command",
+                "dialog",
+                "dropdown-menu",
+                "input",
+                "label",
+                "popover",
+                "scroll-area",
+                "select",
+                "separator",
+                "sheet",
+                "skeleton",
+                "tabs",
+                "textarea",
+                "tooltip",
               ].map((name) => (
-                <Badge key={name} variant="outline" className="font-mono text-[10px]">
+                <Badge
+                  key={name}
+                  variant="outline"
+                  className="font-mono text-[10px]"
+                >
                   {name}
                 </Badge>
               ))}
@@ -222,11 +257,27 @@ export function DesignGuide() {
           <SubSection title="App components">
             <div className="flex flex-wrap gap-2">
               {[
-                "StatusBadge", "StatusIcon", "PriorityIcon", "EntityRow", "EmptyState", "MetricCard",
-                "FilterBar", "InlineEditor", "PageSkeleton", "Identity", "CommentThread", "MarkdownEditor",
-                "PropertiesPanel", "Sidebar", "CommandPalette",
+                "StatusBadge",
+                "StatusIcon",
+                "PriorityIcon",
+                "EntityRow",
+                "EmptyState",
+                "MetricCard",
+                "FilterBar",
+                "InlineEditor",
+                "PageSkeleton",
+                "Identity",
+                "CommentThread",
+                "MarkdownEditor",
+                "PropertiesPanel",
+                "Sidebar",
+                "CommandPalette",
               ].map((name) => (
-                <Badge key={name} variant="ghost" className="font-mono text-[10px]">
+                <Badge
+                  key={name}
+                  variant="ghost"
+                  className="font-mono text-[10px]"
+                >
                   {name}
                 </Badge>
               ))}
@@ -280,12 +331,18 @@ export function DesignGuide() {
       <Section title="Typography">
         <div className="space-y-3">
           <h2 className="text-xl font-bold">Page Title — text-xl font-bold</h2>
-          <h2 className="text-lg font-semibold">Section Title — text-lg font-semibold</h2>
+          <h2 className="text-lg font-semibold">
+            Section Title — text-lg font-semibold
+          </h2>
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
             Section Heading — text-sm font-semibold uppercase tracking-wide
           </h3>
-          <p className="text-sm font-medium">Card Title — text-sm font-medium</p>
-          <p className="text-sm font-semibold">Card Title Alt — text-sm font-semibold</p>
+          <p className="text-sm font-medium">
+            Card Title — text-sm font-medium
+          </p>
+          <p className="text-sm font-semibold">
+            Card Title Alt — text-sm font-semibold
+          </p>
           <p className="text-sm">Body text — text-sm</p>
           <p className="text-sm text-muted-foreground">
             Muted description — text-sm text-muted-foreground
@@ -350,26 +407,44 @@ export function DesignGuide() {
 
         <SubSection title="Icon buttons">
           <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="ghost" size="icon-xs"><Search /></Button>
-            <Button variant="ghost" size="icon-sm"><Search /></Button>
-            <Button variant="outline" size="icon"><Search /></Button>
-            <Button variant="outline" size="icon-lg"><Search /></Button>
+            <Button variant="ghost" size="icon-xs">
+              <Search />
+            </Button>
+            <Button variant="ghost" size="icon-sm">
+              <Search />
+            </Button>
+            <Button variant="outline" size="icon">
+              <Search />
+            </Button>
+            <Button variant="outline" size="icon-lg">
+              <Search />
+            </Button>
           </div>
         </SubSection>
 
         <SubSection title="With icons">
           <div className="flex items-center gap-2 flex-wrap">
-            <Button><Plus /> New Issue</Button>
-            <Button variant="outline"><Upload /> Upload</Button>
-            <Button variant="destructive"><Trash2 /> Delete</Button>
-            <Button size="sm"><Plus /> Add</Button>
+            <Button>
+              <Plus /> New Issue
+            </Button>
+            <Button variant="outline">
+              <Upload /> Upload
+            </Button>
+            <Button variant="destructive">
+              <Trash2 /> Delete
+            </Button>
+            <Button size="sm">
+              <Plus /> Add
+            </Button>
           </div>
         </SubSection>
 
         <SubSection title="States">
           <div className="flex items-center gap-2 flex-wrap">
             <Button disabled>Disabled</Button>
-            <Button variant="outline" disabled>Disabled Outline</Button>
+            <Button variant="outline" disabled>
+              Disabled Outline
+            </Button>
           </div>
         </SubSection>
       </Section>
@@ -396,11 +471,31 @@ export function DesignGuide() {
         <SubSection title="StatusBadge (all statuses)">
           <div className="flex items-center gap-2 flex-wrap">
             {[
-              "active", "running", "paused", "idle", "archived", "planned",
-              "achieved", "completed", "failed", "timed_out", "succeeded", "error",
-              "pending_approval", "backlog", "todo", "in_progress", "in_review", "blocked",
-              "done", "terminated", "cancelled", "pending", "revision_requested",
-              "approved", "rejected",
+              "active",
+              "running",
+              "paused",
+              "idle",
+              "archived",
+              "planned",
+              "achieved",
+              "completed",
+              "failed",
+              "timed_out",
+              "succeeded",
+              "error",
+              "pending_approval",
+              "backlog",
+              "todo",
+              "in_progress",
+              "in_review",
+              "blocked",
+              "done",
+              "terminated",
+              "cancelled",
+              "pending",
+              "revision_requested",
+              "approved",
+              "rejected",
             ].map((s) => (
               <StatusBadge key={s} status={s} />
             ))}
@@ -409,18 +504,26 @@ export function DesignGuide() {
 
         <SubSection title="StatusIcon (interactive)">
           <div className="flex items-center gap-3 flex-wrap">
-            {["backlog", "todo", "in_progress", "in_review", "done", "cancelled", "blocked"].map(
-              (s) => (
-                <div key={s} className="flex items-center gap-1.5">
-                  <StatusIcon status={s} />
-                  <span className="text-xs text-muted-foreground">{s}</span>
-                </div>
-              )
-            )}
+            {[
+              "backlog",
+              "todo",
+              "in_progress",
+              "in_review",
+              "done",
+              "cancelled",
+              "blocked",
+            ].map((s) => (
+              <div key={s} className="flex items-center gap-1.5">
+                <StatusIcon status={s} />
+                <span className="text-xs text-muted-foreground">{s}</span>
+              </div>
+            ))}
           </div>
           <div className="flex items-center gap-2 mt-2">
             <StatusIcon status={status} onChange={setStatus} />
-            <span className="text-sm">Click the icon to change status (current: {status})</span>
+            <span className="text-sm">
+              Click the icon to change status (current: {status})
+            </span>
           </div>
         </SubSection>
 
@@ -435,16 +538,24 @@ export function DesignGuide() {
           </div>
           <div className="flex items-center gap-2 mt-2">
             <PriorityIcon priority={priority} onChange={setPriority} />
-            <span className="text-sm">Click the icon to change (current: {priority})</span>
+            <span className="text-sm">
+              Click the icon to change (current: {priority})
+            </span>
           </div>
         </SubSection>
 
         <SubSection title="Agent status dots">
           <div className="flex items-center gap-4 flex-wrap">
-            {(["running", "active", "paused", "error", "archived"] as const).map((label) => (
+            {(
+              ["running", "active", "paused", "error", "archived"] as const
+            ).map((label) => (
               <div key={label} className="flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className={`inline-flex h-full w-full rounded-full ${agentStatusDot[label] ?? agentStatusDotDefault}`} />
+                  <span
+                    className={`inline-flex h-full w-full rounded-full ${
+                      agentStatusDot[label] ?? agentStatusDotDefault
+                    }`}
+                  />
                 </span>
                 <span className="text-xs text-muted-foreground">{label}</span>
               </div>
@@ -455,12 +566,24 @@ export function DesignGuide() {
         <SubSection title="Run invocation badges">
           <div className="flex items-center gap-2 flex-wrap">
             {[
-              ["timer", "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300"],
-              ["assignment", "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300"],
-              ["on_demand", "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/50 dark:text-cyan-300"],
+              [
+                "timer",
+                "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300",
+              ],
+              [
+                "assignment",
+                "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
+              ],
+              [
+                "on_demand",
+                "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/50 dark:text-cyan-300",
+              ],
               ["automation", "bg-muted text-muted-foreground"],
             ].map(([label, cls]) => (
-              <span key={label} className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${cls}`}>
+              <span
+                key={label}
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${cls}`}
+              >
                 {label}
               </span>
             ))}
@@ -502,7 +625,9 @@ export function DesignGuide() {
           <SubSection title="Inline Editor">
             <div className="space-y-4">
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Title (single-line)</p>
+                <p className="text-xs text-muted-foreground mb-1">
+                  Title (single-line)
+                </p>
                 <InlineEditor
                   value={inlineTitle}
                   onSave={setInlineTitle}
@@ -511,7 +636,9 @@ export function DesignGuide() {
                 />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Body text (single-line)</p>
+                <p className="text-xs text-muted-foreground mb-1">
+                  Body text (single-line)
+                </p>
                 <InlineEditor
                   value={inlineText}
                   onSave={setInlineText}
@@ -520,7 +647,9 @@ export function DesignGuide() {
                 />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Description (multiline, auto-sizing)</p>
+                <p className="text-xs text-muted-foreground mb-1">
+                  Description (multiline, auto-sizing)
+                </p>
                 <InlineEditor
                   value={inlineDesc}
                   onSave={setInlineDesc}
@@ -553,7 +682,9 @@ export function DesignGuide() {
                 <SelectItem value="done">Done</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">Current value: {selectValue}</p>
+            <p className="text-xs text-muted-foreground">
+              Current value: {selectValue}
+            </p>
           </SubSection>
           <SubSection title="Small trigger">
             <Select defaultValue="high">
@@ -613,7 +744,9 @@ export function DesignGuide() {
       <Section title="Popover">
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" size="sm">Open Popover</Button>
+            <Button variant="outline" size="sm">
+              Open Popover
+            </Button>
           </PopoverTrigger>
           <PopoverContent className="space-y-2">
             <p className="text-sm font-medium">Agent heartbeat</p>
@@ -629,7 +762,11 @@ export function DesignGuide() {
       {/*  COLLAPSIBLE                                                  */}
       {/* ============================================================ */}
       <Section title="Collapsible">
-        <Collapsible open={collapsibleOpen} onOpenChange={setCollapsibleOpen} className="space-y-2">
+        <Collapsible
+          open={collapsibleOpen}
+          onOpenChange={setCollapsibleOpen}
+          className="space-y-2"
+        >
           <CollapsibleTrigger asChild>
             <Button variant="outline" size="sm">
               {collapsibleOpen ? "Hide" : "Show"} advanced filters
@@ -650,21 +787,31 @@ export function DesignGuide() {
       <Section title="Sheet">
         <Sheet>
           <SheetTrigger asChild>
-            <Button variant="outline" size="sm">Open Side Panel</Button>
+            <Button variant="outline" size="sm">
+              Open Side Panel
+            </Button>
           </SheetTrigger>
           <SheetContent side="right">
             <SheetHeader>
               <SheetTitle>Issue Properties</SheetTitle>
-              <SheetDescription>Edit metadata without leaving the current page.</SheetDescription>
+              <SheetDescription>
+                Edit metadata without leaving the current page.
+              </SheetDescription>
             </SheetHeader>
             <div className="space-y-4 px-4">
               <div className="space-y-1">
                 <Label htmlFor="sheet-title">Title</Label>
-                <Input id="sheet-title" defaultValue="Improve onboarding docs" />
+                <Input
+                  id="sheet-title"
+                  defaultValue="Improve onboarding docs"
+                />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="sheet-description">Description</Label>
-                <Textarea id="sheet-description" defaultValue="Capture setup pitfalls and screenshots." />
+                <Textarea
+                  id="sheet-description"
+                  defaultValue="Capture setup pitfalls and screenshots."
+                />
               </div>
             </div>
             <SheetFooter>
@@ -682,7 +829,10 @@ export function DesignGuide() {
         <ScrollArea className="h-36 rounded-md border border-border">
           <div className="space-y-2 p-3">
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="rounded-md border border-border p-2 text-sm">
+              <div
+                key={i}
+                className="rounded-md border border-border p-2 text-sm"
+              >
                 Heartbeat run #{i + 1}: completed successfully
               </div>
             ))}
@@ -754,23 +904,39 @@ export function DesignGuide() {
           <Card>
             <CardHeader>
               <CardTitle>Card Title</CardTitle>
-              <CardDescription>Card description with supporting text.</CardDescription>
+              <CardDescription>
+                Card description with supporting text.
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm">Card content goes here. This is the main body area.</p>
+              <p className="text-sm">
+                Card content goes here. This is the main body area.
+              </p>
             </CardContent>
             <CardFooter className="gap-2">
               <Button size="sm">Action</Button>
-              <Button variant="outline" size="sm">Cancel</Button>
+              <Button variant="outline" size="sm">
+                Cancel
+              </Button>
             </CardFooter>
           </Card>
         </SubSection>
 
         <SubSection title="Metric Cards">
           <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
-            <MetricCard icon={Bot} value={12} label="Active Agents" description="+3 this week" />
+            <MetricCard
+              icon={Bot}
+              value={12}
+              label="Active Agents"
+              description="+3 this week"
+            />
             <MetricCard icon={CircleDot} value={48} label="Open Issues" />
-            <MetricCard icon={DollarSign} value="$1,234" label="Monthly Cost" description="Under budget" />
+            <MetricCard
+              icon={DollarSign}
+              value="$1,234"
+              label="Monthly Cost"
+              description="Under budget"
+            />
             <MetricCard icon={Zap} value="99.9%" label="Uptime" />
           </div>
         </SubSection>
@@ -789,16 +955,24 @@ export function DesignGuide() {
               <TabsTrigger value="costs">Costs</TabsTrigger>
             </TabsList>
             <TabsContent value="overview">
-              <p className="text-sm text-muted-foreground py-4">Overview tab content.</p>
+              <p className="text-sm text-muted-foreground py-4">
+                Overview tab content.
+              </p>
             </TabsContent>
             <TabsContent value="runs">
-              <p className="text-sm text-muted-foreground py-4">Runs tab content.</p>
+              <p className="text-sm text-muted-foreground py-4">
+                Runs tab content.
+              </p>
             </TabsContent>
             <TabsContent value="config">
-              <p className="text-sm text-muted-foreground py-4">Config tab content.</p>
+              <p className="text-sm text-muted-foreground py-4">
+                Config tab content.
+              </p>
             </TabsContent>
             <TabsContent value="costs">
-              <p className="text-sm text-muted-foreground py-4">Costs tab content.</p>
+              <p className="text-sm text-muted-foreground py-4">
+                Costs tab content.
+              </p>
             </TabsContent>
           </Tabs>
         </SubSection>
@@ -811,13 +985,19 @@ export function DesignGuide() {
               <TabsTrigger value="comments">Comments</TabsTrigger>
             </TabsList>
             <TabsContent value="summary">
-              <p className="text-sm text-muted-foreground py-4">Summary content with underline tabs.</p>
+              <p className="text-sm text-muted-foreground py-4">
+                Summary content with underline tabs.
+              </p>
             </TabsContent>
             <TabsContent value="details">
-              <p className="text-sm text-muted-foreground py-4">Details content.</p>
+              <p className="text-sm text-muted-foreground py-4">
+                Details content.
+              </p>
             </TabsContent>
             <TabsContent value="comments">
-              <p className="text-sm text-muted-foreground py-4">Comments content.</p>
+              <p className="text-sm text-muted-foreground py-4">
+                Comments content.
+              </p>
             </TabsContent>
           </Tabs>
         </SubSection>
@@ -913,17 +1093,29 @@ export function DesignGuide() {
       <Section title="Avatars">
         <SubSection title="Sizes">
           <div className="flex items-center gap-3">
-            <Avatar size="sm"><AvatarFallback>SM</AvatarFallback></Avatar>
-            <Avatar><AvatarFallback>DF</AvatarFallback></Avatar>
-            <Avatar size="lg"><AvatarFallback>LG</AvatarFallback></Avatar>
+            <Avatar size="sm">
+              <AvatarFallback>SM</AvatarFallback>
+            </Avatar>
+            <Avatar>
+              <AvatarFallback>DF</AvatarFallback>
+            </Avatar>
+            <Avatar size="lg">
+              <AvatarFallback>LG</AvatarFallback>
+            </Avatar>
           </div>
         </SubSection>
 
         <SubSection title="Group">
           <AvatarGroup>
-            <Avatar><AvatarFallback>A1</AvatarFallback></Avatar>
-            <Avatar><AvatarFallback>A2</AvatarFallback></Avatar>
-            <Avatar><AvatarFallback>A3</AvatarFallback></Avatar>
+            <Avatar>
+              <AvatarFallback>A1</AvatarFallback>
+            </Avatar>
+            <Avatar>
+              <AvatarFallback>A2</AvatarFallback>
+            </Avatar>
+            <Avatar>
+              <AvatarFallback>A3</AvatarFallback>
+            </Avatar>
             <AvatarGroupCount>+5</AvatarGroupCount>
           </AvatarGroup>
         </SubSection>
@@ -961,13 +1153,17 @@ export function DesignGuide() {
         <div className="flex items-center gap-4">
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm">Hover me</Button>
+              <Button variant="outline" size="sm">
+                Hover me
+              </Button>
             </TooltipTrigger>
             <TooltipContent>This is a tooltip</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon-sm"><Settings /></Button>
+              <Button variant="ghost" size="icon-sm">
+                <Settings />
+              </Button>
             </TooltipTrigger>
             <TooltipContent>Settings</TooltipContent>
           </Tooltip>
@@ -986,7 +1182,8 @@ export function DesignGuide() {
             <DialogHeader>
               <DialogTitle>Dialog Title</DialogTitle>
               <DialogDescription>
-                This is a sample dialog showing the standard layout with header, content, and footer.
+                This is a sample dialog showing the standard layout with header,
+                content, and footer.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
@@ -1052,13 +1249,27 @@ export function DesignGuide() {
       {/* ============================================================ */}
       <Section title="Log Viewer">
         <div className="bg-neutral-950 rounded-lg p-3 font-mono text-xs max-h-80 overflow-y-auto">
-          <div className="text-foreground">[12:00:01] INFO  Agent started successfully</div>
-          <div className="text-foreground">[12:00:02] INFO  Processing task PAP-001</div>
-          <div className="text-yellow-400">[12:00:05] WARN  Rate limit approaching (80%)</div>
-          <div className="text-foreground">[12:00:08] INFO  Task PAP-001 completed</div>
-          <div className="text-red-400">[12:00:12] ERROR Connection timeout to upstream service</div>
-          <div className="text-blue-300">[12:00:12] SYS   Retrying connection in 5s...</div>
-          <div className="text-foreground">[12:00:17] INFO  Reconnected successfully</div>
+          <div className="text-foreground">
+            [12:00:01] INFO Agent started successfully
+          </div>
+          <div className="text-foreground">
+            [12:00:02] INFO Processing task PAP-001
+          </div>
+          <div className="text-yellow-400">
+            [12:00:05] WARN Rate limit approaching (80%)
+          </div>
+          <div className="text-foreground">
+            [12:00:08] INFO Task PAP-001 completed
+          </div>
+          <div className="text-red-400">
+            [12:00:12] ERROR Connection timeout to upstream service
+          </div>
+          <div className="text-blue-300">
+            [12:00:12] SYS Retrying connection in 5s...
+          </div>
+          <div className="text-foreground">
+            [12:00:17] INFO Reconnected successfully
+          </div>
           <div className="flex items-center gap-1.5">
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-full w-full rounded-full bg-cyan-400 animate-ping" />
@@ -1085,7 +1296,9 @@ export function DesignGuide() {
           <div className="flex items-center justify-between py-1.5">
             <span className="text-xs text-muted-foreground">Assignee</span>
             <div className="flex items-center gap-1.5">
-              <Avatar size="sm"><AvatarFallback>A</AvatarFallback></Avatar>
+              <Avatar size="sm">
+                <AvatarFallback>A</AvatarFallback>
+              </Avatar>
               <span className="text-xs">Agent Alpha</span>
             </div>
           </div>
@@ -1174,17 +1387,30 @@ export function DesignGuide() {
           <div className="space-y-3">
             <div className="rounded-md border border-border p-3">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-medium text-muted-foreground">Agent</span>
-                <span className="text-xs text-muted-foreground">Jan 15, 2025</span>
+                <span className="text-xs font-medium text-muted-foreground">
+                  Agent
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Jan 15, 2025
+                </span>
               </div>
-              <p className="text-sm">Started working on the authentication module. Will need API keys configured.</p>
+              <p className="text-sm">
+                Started working on the authentication module. Will need API keys
+                configured.
+              </p>
             </div>
             <div className="rounded-md border border-border p-3">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-medium text-muted-foreground">Human</span>
-                <span className="text-xs text-muted-foreground">Jan 16, 2025</span>
+                <span className="text-xs font-medium text-muted-foreground">
+                  Human
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Jan 16, 2025
+                </span>
               </div>
-              <p className="text-sm">API keys have been added to the vault. Please proceed.</p>
+              <p className="text-sm">
+                API keys have been added to the vault. Please proceed.
+              </p>
             </div>
           </div>
           <div className="space-y-2">
@@ -1202,9 +1428,15 @@ export function DesignGuide() {
           <table className="w-full text-xs">
             <thead className="border-b border-border bg-accent/20">
               <tr>
-                <th className="text-left px-3 py-2 font-medium text-muted-foreground">Model</th>
-                <th className="text-left px-3 py-2 font-medium text-muted-foreground">Tokens</th>
-                <th className="text-left px-3 py-2 font-medium text-muted-foreground">Cost</th>
+                <th className="text-left px-3 py-2 font-medium text-muted-foreground">
+                  Model
+                </th>
+                <th className="text-left px-3 py-2 font-medium text-muted-foreground">
+                  Tokens
+                </th>
+                <th className="text-left px-3 py-2 font-medium text-muted-foreground">
+                  Cost
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -1294,9 +1526,14 @@ export function DesignGuide() {
           ].map(([name, Icon]) => {
             const LucideIcon = Icon as React.FC<{ className?: string }>;
             return (
-              <div key={name as string} className="flex flex-col items-center gap-1.5 p-2">
+              <div
+                key={name as string}
+                className="flex flex-col items-center gap-1.5 p-2"
+              >
                 <LucideIcon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-[10px] text-muted-foreground font-mono">{name as string}</span>
+                <span className="text-[10px] text-muted-foreground font-mono">
+                  {name as string}
+                </span>
               </div>
             );
           })}
@@ -1316,7 +1553,10 @@ export function DesignGuide() {
             ["Cmd+1..9 / Ctrl+1..9", "Switch Company (by rail order)"],
             ["Cmd+Enter / Ctrl+Enter", "Submit markdown comment"],
           ].map(([key, desc]) => (
-            <div key={key} className="flex items-center justify-between px-4 py-2">
+            <div
+              key={key}
+              className="flex items-center justify-between px-4 py-2"
+            >
               <span className="text-muted-foreground">{desc}</span>
               <kbd className="px-2 py-0.5 text-xs font-mono bg-muted rounded border border-border">
                 {key}

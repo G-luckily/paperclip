@@ -25,7 +25,7 @@ export function BreadcrumbBar() {
       size="icon-sm"
       className="mr-2 shrink-0"
       onClick={toggleSidebar}
-      aria-label="Open sidebar"
+      aria-label="打开侧边栏"
     >
       <Menu className="h-5 w-5" />
     </Button>
@@ -34,20 +34,24 @@ export function BreadcrumbBar() {
   // Single breadcrumb = page title (uppercase)
   if (breadcrumbs.length === 1) {
     return (
-      <div className="border-b border-border px-4 md:px-6 h-12 shrink-0 flex items-center min-w-0 overflow-hidden">
+      <div className="relative flex h-14 shrink-0 items-center overflow-hidden border-b border-border bg-background px-4 md:px-6">
         {menuButton}
-        <h1 className="text-sm font-semibold uppercase tracking-wider truncate">
+        <h1 className="relative z-[1] truncate text-base font-semibold tracking-tight text-foreground">
           {breadcrumbs[0].label}
         </h1>
+        <div className="relative z-[1] ml-auto hidden items-center gap-2 rounded-full border border-border bg-sidebar-accent px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground md:flex">
+          <span className="h-1.5 w-1.5 animate-subtle-pulse rounded-full bg-success" />
+          Route Live
+        </div>
       </div>
     );
   }
 
   // Multiple breadcrumbs = breadcrumb trail
   return (
-    <div className="border-b border-border px-4 md:px-6 h-12 shrink-0 flex items-center min-w-0 overflow-hidden">
+    <div className="relative flex h-14 shrink-0 items-center overflow-hidden border-b border-border bg-background px-4 md:px-6">
       {menuButton}
-      <Breadcrumb className="min-w-0 overflow-hidden">
+      <Breadcrumb className="relative z-[1] min-w-0 overflow-hidden">
         <BreadcrumbList className="flex-nowrap">
           {breadcrumbs.map((crumb, i) => {
             const isLast = i === breadcrumbs.length - 1;
@@ -56,7 +60,9 @@ export function BreadcrumbBar() {
                 {i > 0 && <BreadcrumbSeparator />}
                 <BreadcrumbItem className={isLast ? "min-w-0" : "shrink-0"}>
                   {isLast || !crumb.href ? (
-                    <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
+                    <BreadcrumbPage className="truncate">
+                      {crumb.label}
+                    </BreadcrumbPage>
                   ) : (
                     <BreadcrumbLink asChild>
                       <Link to={crumb.href}>{crumb.label}</Link>
@@ -68,6 +74,10 @@ export function BreadcrumbBar() {
           })}
         </BreadcrumbList>
       </Breadcrumb>
+      <div className="relative z-[1] ml-auto hidden items-center gap-2 rounded-full border border-border bg-sidebar-accent px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground md:flex">
+        <span className="h-1.5 w-1.5 animate-subtle-pulse rounded-full bg-success" />
+        Route Live
+      </div>
     </div>
   );
 }

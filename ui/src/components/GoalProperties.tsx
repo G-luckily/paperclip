@@ -1,3 +1,4 @@
+import { tStatus } from "../lib/i18n";
 import { useState } from "react";
 import { Link } from "@/lib/router";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +11,11 @@ import { queryKeys } from "../lib/queryKeys";
 import { StatusBadge } from "./StatusBadge";
 import { formatDate, cn, agentUrl } from "../lib/utils";
 import { Separator } from "@/components/ui/separator";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 
 interface GoalPropertiesProps {
@@ -18,17 +23,21 @@ interface GoalPropertiesProps {
   onUpdate?: (data: Record<string, unknown>) => void;
 }
 
-function PropertyRow({ label, children }: { label: string; children: React.ReactNode }) {
+function PropertyRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex items-center gap-3 py-1.5">
-      <span className="text-xs text-muted-foreground shrink-0 w-20">{label}</span>
+      <span className="text-xs text-muted-foreground shrink-0 w-20">
+        {label}
+      </span>
       <div className="flex items-center gap-1.5 min-w-0">{children}</div>
     </div>
   );
-}
-
-function label(s: string): string {
-  return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function PickerButton({
@@ -56,13 +65,16 @@ function PickerButton({
             key={opt}
             variant="ghost"
             size="sm"
-            className={cn("w-full justify-start text-xs", opt === current && "bg-accent")}
+            className={cn(
+              "w-full justify-start text-xs",
+              opt === current && "bg-accent"
+            )}
             onClick={() => {
               onChange(opt);
               setOpen(false);
             }}
           >
-            {label(opt)}
+            {tStatus(opt)}
           </Button>
         ))}
       </PopoverContent>
@@ -126,10 +138,7 @@ export function GoalProperties({ goal, onUpdate }: GoalPropertiesProps) {
 
         <PropertyRow label="Owner">
           {ownerAgent ? (
-            <Link
-              to={agentUrl(ownerAgent)}
-              className="text-sm hover:underline"
-            >
+            <Link to={agentUrl(ownerAgent)} className="text-sm hover:underline">
               {ownerAgent.name}
             </Link>
           ) : (

@@ -25,7 +25,7 @@ function updateJsonConfig(
   next: string,
   set: AdapterConfigFieldsProps["set"],
   mark: AdapterConfigFieldsProps["mark"],
-  configKey: string,
+  configKey: string
 ) {
   if (isCreate) {
     set?.({ [key]: next });
@@ -40,7 +40,11 @@ function updateJsonConfig(
 
   try {
     const parsed = JSON.parse(trimmed);
-    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      !Array.isArray(parsed)
+    ) {
       mark("adapterConfig", configKey, parsed);
     }
   } catch {
@@ -81,7 +85,14 @@ export function RuntimeServicesJsonField({
         onChange={(e) => {
           const next = e.target.value;
           if (!isCreate) setDraft(next);
-          updateJsonConfig(isCreate, "runtimeServicesJson", next, set, mark, "workspaceRuntime");
+          updateJsonConfig(
+            isCreate,
+            "runtimeServicesJson",
+            next,
+            set,
+            mark,
+            "workspaceRuntime"
+          );
         }}
         placeholder={`{\n  "services": [\n    {\n      "name": "preview",\n      "lifecycle": "ephemeral",\n      "metadata": {\n        "purpose": "remote preview"\n      }\n    }\n  ]\n}`}
       />
@@ -113,7 +124,14 @@ export function PayloadTemplateJsonField({
         onChange={(e) => {
           const next = e.target.value;
           if (!isCreate) setDraft(next);
-          updateJsonConfig(isCreate, "payloadTemplateJson", next, set, mark, "payloadTemplate");
+          updateJsonConfig(
+            isCreate,
+            "payloadTemplateJson",
+            next,
+            set,
+            mark,
+            "payloadTemplate"
+          );
         }}
         placeholder={`{\n  "agentId": "remote-agent-123",\n  "metadata": {\n    "team": "platform"\n  }\n}`}
       />

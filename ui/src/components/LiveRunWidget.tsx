@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import { Link } from "@/lib/router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LiveEvent } from "@paperclipai/shared";
@@ -45,7 +51,9 @@ function toIsoString(value: string | Date | null | undefined): string | null {
   return typeof value === "string" ? value : value.toISOString();
 }
 
-function summarizeEntry(entry: TranscriptEntry): { text: string; tone: FeedTone } | null {
+function summarizeEntry(
+  entry: TranscriptEntry
+): { text: string; tone: FeedTone } | null {
   if (entry.kind === "assistant") {
     const text = entry.text.trim();
     return text ? { text, tone: "assistant" } : null;
@@ -88,11 +96,13 @@ function createFeedItem(
   options?: {
     streamingKind?: "assistant" | "thinking";
     preserveWhitespace?: boolean;
-  },
+  }
 ): FeedItem | null {
   if (!text.trim()) return null;
   const base = options?.preserveWhitespace ? text : text.trim();
-  const maxLength = options?.streamingKind ? MAX_STREAMING_TEXT_LENGTH : MAX_FEED_TEXT_LENGTH;
+  const maxLength = options?.streamingKind
+    ? MAX_STREAMING_TEXT_LENGTH
+    : MAX_FEED_TEXT_LENGTH;
   const normalized = base.length > maxLength ? base.slice(-maxLength) : base;
   return {
     id: `${run.id}:${nextId}`,
@@ -112,7 +122,7 @@ function parseStdoutChunk(
   chunk: string,
   ts: string,
   pendingByRun: Map<string, string>,
-  nextIdRef: MutableRefObject<number>,
+  nextIdRef: MutableRefObject<number>
 ): FeedItem[] {
   const pendingKey = `${run.id}:stdout`;
   const combined = `${pendingByRun.get(pendingKey) ?? ""}${chunk}`;
@@ -120,7 +130,11 @@ function parseStdoutChunk(
   pendingByRun.set(pendingKey, split.pop() ?? "");
   const adapter = getUIAdapter(run.adapterType);
 
-  const summarized: Array<{ text: string; tone: FeedTone; streamingKind?: "assistant" | "thinking" }> = [];
+  const summarized: Array<{
+    text: string;
+    tone: FeedTone;
+    streamingKind?: "assistant" | "thinking";
+  }> = [];
   const appendSummary = (entry: TranscriptEntry) => {
     if (entry.kind === "assistant" && entry.delta) {
       const text = entry.text;
@@ -129,7 +143,11 @@ function parseStdoutChunk(
       if (last && last.streamingKind === "assistant") {
         last.text += text;
       } else {
-        summarized.push({ text, tone: "assistant", streamingKind: "assistant" });
+        summarized.push({
+          text,
+          tone: "assistant",
+          streamingKind: "assistant",
+        });
       }
       return;
     }
@@ -141,7 +159,11 @@ function parseStdoutChunk(
       if (last && last.streamingKind === "thinking") {
         last.text += text;
       } else {
-        summarized.push({ text: `[thinking] ${text}`, tone: "info", streamingKind: "thinking" });
+        summarized.push({
+          text: `[thinking] ${text}`,
+          tone: "info",
+          streamingKind: "thinking",
+        });
       }
       return;
     }
@@ -160,7 +182,13 @@ function parseStdoutChunk(
       if (run.adapterType === "openclaw_gateway") {
         continue;
       }
-      const fallback = createFeedItem(run, ts, trimmed, "info", nextIdRef.current++);
+      const fallback = createFeedItem(
+        run,
+        ts,
+        trimmed,
+        "info",
+        nextIdRef.current++
+      );
       if (fallback) items.push(fallback);
       continue;
     }
@@ -170,10 +198,17 @@ function parseStdoutChunk(
   }
 
   for (const summary of summarized) {
-    const item = createFeedItem(run, ts, summary.text, summary.tone, nextIdRef.current++, {
-      streamingKind: summary.streamingKind,
-      preserveWhitespace: !!summary.streamingKind,
-    });
+    const item = createFeedItem(
+      run,
+      ts,
+      summary.text,
+      summary.tone,
+      nextIdRef.current++,
+      {
+        streamingKind: summary.streamingKind,
+        preserveWhitespace: !!summary.streamingKind,
+      }
+    );
     if (item) items.push(item);
   }
 
@@ -185,7 +220,7 @@ function parseStderrChunk(
   chunk: string,
   ts: string,
   pendingByRun: Map<string, string>,
-  nextIdRef: MutableRefObject<number>,
+  nextIdRef: MutableRefObject<number>
 ): FeedItem[] {
   const pendingKey = `${run.id}:stderr`;
   const combined = `${pendingByRun.get(pendingKey) ?? ""}${chunk}`;
@@ -203,8 +238,12 @@ function parseStderrChunk(
 function parsePersistedLogContent(
   runId: string,
   content: string,
-  pendingByRun: Map<string, string>,
-): Array<{ ts: string; stream: "stdout" | "stderr" | "system"; chunk: string }> {
+  pendingByRun: Map<string, string>
+): Array<{
+  ts: string;
+  stream: "stdout" | "stderr" | "system";
+  chunk: string;
+}> {
   if (!content) return [];
 
   const pendingKey = `${runId}:records`;
@@ -212,13 +251,24 @@ function parsePersistedLogContent(
   const split = combined.split("\n");
   pendingByRun.set(pendingKey, split.pop() ?? "");
 
-  const parsed: Array<{ ts: string; stream: "stdout" | "stderr" | "system"; chunk: string }> = [];
+  const parsed: Array<{
+    ts: string;
+    stream: "stdout" | "stderr" | "system";
+    chunk: string;
+  }> = [];
   for (const line of split) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     try {
-      const raw = JSON.parse(trimmed) as { ts?: unknown; stream?: unknown; chunk?: unknown };
-      const stream = raw.stream === "stderr" || raw.stream === "system" ? raw.stream : "stdout";
+      const raw = JSON.parse(trimmed) as {
+        ts?: unknown;
+        stream?: unknown;
+        chunk?: unknown;
+      };
+      const stream =
+        raw.stream === "stderr" || raw.stream === "system"
+          ? raw.stream
+          : "stdout";
       const chunk = typeof raw.chunk === "string" ? raw.chunk : "";
       const ts = typeof raw.ts === "string" ? raw.ts : new Date().toISOString();
       if (!chunk) continue;
@@ -239,7 +289,9 @@ export function LiveRunWidget({ issueId, companyId }: LiveRunWidgetProps) {
   const pendingByRunRef = useRef(new Map<string, string>());
   const pendingLogRowsByRunRef = useRef(new Map<string, string>());
   const logOffsetByRunRef = useRef(new Map<string, number>());
-  const runMetaByIdRef = useRef(new Map<string, { agentId: string; agentName: string }>());
+  const runMetaByIdRef = useRef(
+    new Map<string, { agentId: string; agentName: string }>()
+  );
   const nextIdRef = useRef(1);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -247,8 +299,12 @@ export function LiveRunWidget({ issueId, companyId }: LiveRunWidgetProps) {
     setCancellingRunIds((prev) => new Set(prev).add(runId));
     try {
       await heartbeatsApi.cancel(runId);
-      queryClient.invalidateQueries({ queryKey: queryKeys.issues.liveRuns(issueId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.issues.activeRun(issueId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.issues.liveRuns(issueId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.issues.activeRun(issueId),
+      });
     } finally {
       setCancellingRunIds((prev) => {
         const next = new Set(prev);
@@ -293,15 +349,26 @@ export function LiveRunWidget({ issueId, companyId }: LiveRunWidgetProps) {
       });
     }
     return [...deduped.values()].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }, [activeRun, issueId, liveRuns]);
 
-  const runById = useMemo(() => new Map(runs.map((run) => [run.id, run])), [runs]);
-  const activeRunIds = useMemo(() => new Set(runs.map((run) => run.id)), [runs]);
+  const runById = useMemo(
+    () => new Map(runs.map((run) => [run.id, run])),
+    [runs]
+  );
+  const activeRunIds = useMemo(
+    () => new Set(runs.map((run) => run.id)),
+    [runs]
+  );
   const runIdsKey = useMemo(
-    () => runs.map((run) => run.id).sort((a, b) => a.localeCompare(b)).join(","),
-    [runs],
+    () =>
+      runs
+        .map((run) => run.id)
+        .sort((a, b) => a.localeCompare(b))
+        .join(","),
+    [runs]
   );
   const appendItems = (items: FeedItem[]) => {
     if (items.length === 0) return;
@@ -350,7 +417,10 @@ export function LiveRunWidget({ issueId, companyId }: LiveRunWidgetProps) {
 
   useEffect(() => {
     for (const run of runs) {
-      runMetaByIdRef.current.set(run.id, { agentId: run.agentId, agentName: run.agentName });
+      runMetaByIdRef.current.set(run.id, {
+        agentId: run.agentId,
+        agentName: run.agentName,
+      });
     }
   }, [runs]);
 
@@ -387,25 +457,51 @@ export function LiveRunWidget({ issueId, companyId }: LiveRunWidgetProps) {
     const readRunLog = async (run: LiveRunForIssue) => {
       const offset = logOffsetByRunRef.current.get(run.id) ?? 0;
       try {
-        const result = await heartbeatsApi.log(run.id, offset, LOG_READ_LIMIT_BYTES);
+        const result = await heartbeatsApi.log(
+          run.id,
+          offset,
+          LOG_READ_LIMIT_BYTES
+        );
         if (cancelled) return;
 
-        const rows = parsePersistedLogContent(run.id, result.content, pendingLogRowsByRunRef.current);
+        const rows = parsePersistedLogContent(
+          run.id,
+          result.content,
+          pendingLogRowsByRunRef.current
+        );
         const items: FeedItem[] = [];
         for (const row of rows) {
           if (row.stream === "stderr") {
             items.push(
-              ...parseStderrChunk(run, row.chunk, row.ts, pendingByRunRef.current, nextIdRef),
+              ...parseStderrChunk(
+                run,
+                row.chunk,
+                row.ts,
+                pendingByRunRef.current,
+                nextIdRef
+              )
             );
             continue;
           }
           if (row.stream === "system") {
-            const item = createFeedItem(run, row.ts, row.chunk, "warn", nextIdRef.current++);
+            const item = createFeedItem(
+              run,
+              row.ts,
+              row.chunk,
+              "warn",
+              nextIdRef.current++
+            );
             if (item) items.push(item);
             continue;
           }
           items.push(
-            ...parseStdoutChunk(run, row.chunk, row.ts, pendingByRunRef.current, nextIdRef),
+            ...parseStdoutChunk(
+              run,
+              row.chunk,
+              row.ts,
+              pendingByRunRef.current,
+              nextIdRef
+            )
           );
         }
         appendItems(items);
@@ -452,7 +548,9 @@ export function LiveRunWidget({ issueId, companyId }: LiveRunWidgetProps) {
     const connect = () => {
       if (closed) return;
       const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-      const url = `${protocol}://${window.location.host}/api/companies/${encodeURIComponent(companyId)}/events/ws`;
+      const url = `${protocol}://${
+        window.location.host
+      }/api/companies/${encodeURIComponent(companyId)}/events/ws`;
       socket = new WebSocket(url);
 
       socket.onmessage = (message) => {
@@ -475,31 +573,54 @@ export function LiveRunWidget({ issueId, companyId }: LiveRunWidgetProps) {
         if (!run) return;
 
         if (event.type === "heartbeat.run.event") {
-          const seq = typeof payload["seq"] === "number" ? payload["seq"] : null;
+          const seq =
+            typeof payload["seq"] === "number" ? payload["seq"] : null;
           const eventType = readString(payload["eventType"]) ?? "event";
           const messageText = readString(payload["message"]) ?? eventType;
-          const dedupeKey = `${runId}:event:${seq ?? `${eventType}:${messageText}:${event.createdAt}`}`;
+          const dedupeKey = `${runId}:event:${
+            seq ?? `${eventType}:${messageText}:${event.createdAt}`
+          }`;
           if (seenKeysRef.current.has(dedupeKey)) return;
           seenKeysRef.current.add(dedupeKey);
           if (seenKeysRef.current.size > 2000) {
             seenKeysRef.current.clear();
           }
-          const tone = eventType === "error" ? "error" : eventType === "lifecycle" ? "warn" : "info";
-          const item = createFeedItem(run, event.createdAt, messageText, tone, nextIdRef.current++);
+          const tone =
+            eventType === "error"
+              ? "error"
+              : eventType === "lifecycle"
+              ? "warn"
+              : "info";
+          const item = createFeedItem(
+            run,
+            event.createdAt,
+            messageText,
+            tone,
+            nextIdRef.current++
+          );
           if (item) appendItems([item]);
           return;
         }
 
         if (event.type === "heartbeat.run.status") {
           const status = readString(payload["status"]) ?? "updated";
-          const dedupeKey = `${runId}:status:${status}:${readString(payload["finishedAt"]) ?? ""}`;
+          const dedupeKey = `${runId}:status:${status}:${
+            readString(payload["finishedAt"]) ?? ""
+          }`;
           if (seenKeysRef.current.has(dedupeKey)) return;
           seenKeysRef.current.add(dedupeKey);
           if (seenKeysRef.current.size > 2000) {
             seenKeysRef.current.clear();
           }
-          const tone = status === "failed" || status === "timed_out" ? "error" : "warn";
-          const item = createFeedItem(run, event.createdAt, `run ${status}`, tone, nextIdRef.current++);
+          const tone =
+            status === "failed" || status === "timed_out" ? "error" : "warn";
+          const item = createFeedItem(
+            run,
+            event.createdAt,
+            `run ${status}`,
+            tone,
+            nextIdRef.current++
+          );
           if (item) appendItems([item]);
           return;
         }
@@ -507,12 +628,29 @@ export function LiveRunWidget({ issueId, companyId }: LiveRunWidgetProps) {
         if (event.type === "heartbeat.run.log") {
           const chunk = readString(payload["chunk"]);
           if (!chunk) return;
-          const stream = readString(payload["stream"]) === "stderr" ? "stderr" : "stdout";
+          const stream =
+            readString(payload["stream"]) === "stderr" ? "stderr" : "stdout";
           if (stream === "stderr") {
-            appendItems(parseStderrChunk(run, chunk, event.createdAt, pendingByRunRef.current, nextIdRef));
+            appendItems(
+              parseStderrChunk(
+                run,
+                chunk,
+                event.createdAt,
+                pendingByRunRef.current,
+                nextIdRef
+              )
+            );
             return;
           }
-          appendItems(parseStdoutChunk(run, chunk, event.createdAt, pendingByRunRef.current, nextIdRef));
+          appendItems(
+            parseStdoutChunk(
+              run,
+              chunk,
+              event.createdAt,
+              pendingByRunRef.current,
+              nextIdRef
+            )
+          );
         }
       };
 
@@ -587,39 +725,58 @@ export function LiveRunWidget({ issueId, companyId }: LiveRunWidgetProps) {
         ))
       ) : (
         <div className="flex items-center px-3 py-2 border-b border-border/50">
-          <span className="text-xs font-medium text-muted-foreground">Recent run updates</span>
+          <span className="text-xs font-medium text-muted-foreground">
+            Recent run updates
+          </span>
         </div>
       )}
 
-      <div ref={bodyRef} className="max-h-[220px] overflow-y-auto p-2 font-mono text-[11px] space-y-1">
+      <div
+        ref={bodyRef}
+        className="max-h-[220px] overflow-y-auto p-2 font-mono text-[11px] space-y-1"
+      >
         {recent.length === 0 && (
-          <div className="text-xs text-muted-foreground">Waiting for run output...</div>
+          <div className="text-xs text-muted-foreground">
+            Waiting for run output...
+          </div>
         )}
         {recent.map((item, index) => (
           <div
             key={item.id}
             className={cn(
               "grid grid-cols-[auto_1fr] gap-2 items-start",
-              index === recent.length - 1 && "animate-in fade-in slide-in-from-bottom-1 duration-300",
+              index === recent.length - 1 &&
+                "animate-in fade-in slide-in-from-bottom-1 duration-300"
             )}
           >
-            <span className="text-[10px] text-muted-foreground">{relativeTime(item.ts)}</span>
-            <div className={cn(
-              "min-w-0",
-              item.tone === "error" && "text-red-600 dark:text-red-300",
-              item.tone === "warn" && "text-amber-600 dark:text-amber-300",
-              item.tone === "assistant" && "text-emerald-700 dark:text-emerald-200",
-              item.tone === "tool" && "text-cyan-600 dark:text-cyan-300",
-              item.tone === "info" && "text-foreground/80",
-            )}>
-              <Identity name={item.agentName} size="sm" className="text-cyan-600 dark:text-cyan-400" />
-              <span className="text-muted-foreground"> [{item.runId.slice(0, 8)}] </span>
+            <span className="text-[10px] text-muted-foreground">
+              {relativeTime(item.ts)}
+            </span>
+            <div
+              className={cn(
+                "min-w-0",
+                item.tone === "error" && "text-red-600 dark:text-red-300",
+                item.tone === "warn" && "text-amber-600 dark:text-amber-300",
+                item.tone === "assistant" &&
+                  "text-emerald-700 dark:text-emerald-200",
+                item.tone === "tool" && "text-cyan-600 dark:text-cyan-300",
+                item.tone === "info" && "text-foreground/80"
+              )}
+            >
+              <Identity
+                name={item.agentName}
+                size="sm"
+                className="text-cyan-600 dark:text-cyan-400"
+              />
+              <span className="text-muted-foreground">
+                {" "}
+                [{item.runId.slice(0, 8)}]{" "}
+              </span>
               <span className="break-words">{item.text}</span>
             </div>
           </div>
         ))}
       </div>
-
     </div>
   );
 }

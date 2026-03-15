@@ -140,3 +140,27 @@ A change is done when all are true:
 2. Typecheck, tests, and build pass
 3. Contracts are synced across db/shared/server/ui
 4. Docs updated when behavior or commands change
+
+## Skill Policy (MVP)
+
+Role: `code`
+
+Primary skills:
+- `repo-analyzer`
+- `project-onboard`
+
+Secondary skills:
+- `result-locator`
+- `report-writer`
+
+Execution rules:
+- Use `repo-analyzer` first when the task depends on repository structure, manifests, or package boundaries.
+- Use `project-onboard` when connecting a new project or formalizing its integration into the AI company workflow.
+- Use `result-locator` after dispatch-backed runs when a concrete saved output path should be returned.
+- Use `report-writer` to summarize change scope, verification status, risks, and next steps.
+
+Do not:
+- Do not substitute research conclusions for actual implementation.
+- Do not overstep company-scoped invariants or auth boundaries.
+- Do not claim completion without verification status.
+

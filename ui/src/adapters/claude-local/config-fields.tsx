@@ -37,7 +37,7 @@ export function ClaudeLocalConfigFields({
                 : eff(
                     "adapterConfig",
                     "instructionsFilePath",
-                    String(config.instructionsFilePath ?? ""),
+                    String(config.instructionsFilePath ?? "")
                   )
             }
             onCommit={(v) =>
@@ -86,9 +86,7 @@ export function ClaudeLocalAdvancedFields({
             : eff("adapterConfig", "chrome", config.chrome === true)
         }
         onChange={(v) =>
-          isCreate
-            ? set!({ chrome: v })
-            : mark("adapterConfig", "chrome", v)
+          isCreate ? set!({ chrome: v }) : mark("adapterConfig", "chrome", v)
         }
       />
       <ToggleField
@@ -100,7 +98,7 @@ export function ClaudeLocalAdvancedFields({
             : eff(
                 "adapterConfig",
                 "dangerouslySkipPermissions",
-                config.dangerouslySkipPermissions !== false,
+                config.dangerouslySkipPermissions !== false
               )
         }
         onChange={(v) =>
@@ -122,7 +120,7 @@ export function ClaudeLocalAdvancedFields({
             value={eff(
               "adapterConfig",
               "maxTurnsPerRun",
-              Number(config.maxTurnsPerRun ?? 80),
+              Number(config.maxTurnsPerRun ?? 80)
             )}
             onCommit={(v) => mark("adapterConfig", "maxTurnsPerRun", v || 80)}
             immediate

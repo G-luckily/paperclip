@@ -4,6 +4,7 @@ import type {
   WakeupTriggerDetail,
   WakeupRequestStatus,
 } from "../constants.js";
+import type { ExecutionStateSnapshot, RetryState, HumanCheckpointState, BrowserLogSummary, OutputArtifact, VerificationSnapshot } from "./execution-workbench.js";
 
 export interface HeartbeatRun {
   id: string;
@@ -32,6 +33,13 @@ export interface HeartbeatRun {
   errorCode: string | null;
   externalRunId: string | null;
   contextSnapshot: Record<string, unknown> | null;
+  executionState?: ExecutionStateSnapshot | null;
+  workflow?: string | null;
+  retry?: RetryState | null;
+  humanCheckpoint?: HumanCheckpointState | null;
+  browserLogSummary?: BrowserLogSummary | null;
+  verification?: VerificationSnapshot | null;
+  outputArtifacts?: OutputArtifact[] | null;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -1,4 +1,8 @@
-import type { CostSummary, CostByAgent } from "@paperclipai/shared";
+import type {
+  CostSummary,
+  CostByAgent,
+  CostByModel,
+} from "@paperclipai/shared";
 import { api } from "./client";
 
 export interface CostByProject {
@@ -19,9 +23,19 @@ function dateParams(from?: string, to?: string): string {
 
 export const costsApi = {
   summary: (companyId: string, from?: string, to?: string) =>
-    api.get<CostSummary>(`/companies/${companyId}/costs/summary${dateParams(from, to)}`),
+    api.get<CostSummary>(
+      `/companies/${companyId}/costs/summary${dateParams(from, to)}`
+    ),
   byAgent: (companyId: string, from?: string, to?: string) =>
-    api.get<CostByAgent[]>(`/companies/${companyId}/costs/by-agent${dateParams(from, to)}`),
+    api.get<CostByAgent[]>(
+      `/companies/${companyId}/costs/by-agent${dateParams(from, to)}`
+    ),
   byProject: (companyId: string, from?: string, to?: string) =>
-    api.get<CostByProject[]>(`/companies/${companyId}/costs/by-project${dateParams(from, to)}`),
+    api.get<CostByProject[]>(
+      `/companies/${companyId}/costs/by-project${dateParams(from, to)}`
+    ),
+  byModel: (companyId: string, from?: string, to?: string) =>
+    api.get<CostByModel[]>(
+      `/companies/${companyId}/costs/by-model${dateParams(from, to)}`
+    ),
 };

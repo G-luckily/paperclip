@@ -26,7 +26,9 @@ function statusDotColor(status?: string): string {
 
 export function CompanySwitcher() {
   const { companies, selectedCompany, setSelectedCompanyId } = useCompany();
-  const sidebarCompanies = companies.filter((company) => company.status !== "archived");
+  const sidebarCompanies = companies.filter(
+    (company) => company.status !== "archived"
+  );
 
   return (
     <DropdownMenu>
@@ -37,7 +39,11 @@ export function CompanySwitcher() {
         >
           <div className="flex items-center gap-2 min-w-0">
             {selectedCompany && (
-              <span className={`h-2 w-2 rounded-full shrink-0 ${statusDotColor(selectedCompany.status)}`} />
+              <span
+                className={`h-2 w-2 rounded-full shrink-0 ${statusDotColor(
+                  selectedCompany.status
+                )}`}
+              />
             )}
             <span className="text-sm font-medium truncate">
               {selectedCompany?.name ?? "Select company"}
@@ -55,7 +61,11 @@ export function CompanySwitcher() {
             onClick={() => setSelectedCompanyId(company.id)}
             className={company.id === selectedCompany?.id ? "bg-accent" : ""}
           >
-            <span className={`h-2 w-2 rounded-full shrink-0 mr-2 ${statusDotColor(company.status)}`} />
+            <span
+              className={`h-2 w-2 rounded-full shrink-0 mr-2 ${statusDotColor(
+                company.status
+              )}`}
+            />
             <span className="truncate">{company.name}</span>
           </DropdownMenuItem>
         ))}

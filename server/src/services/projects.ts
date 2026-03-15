@@ -1,4 +1,6 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import fs from "node:fs/promises";
+import path from "node:path";
 import type { Db } from "@paperclipai/db";
 import { projects, projectGoals, goals, projectWorkspaces, workspaceRuntimeServices } from "@paperclipai/db";
 import {
@@ -261,6 +263,68 @@ function deriveWorkspaceName(input: {
   if (repoUrl) return deriveNameFromRepoUrl(repoUrl);
 
   return "Workspace";
+}
+
+async function writeFileIfMissing(filePath: string, contents: string) {
+  const existing = await fs.stat(filePath).catch(() => null);
+  if (existing) return;
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  await fs.writeFile(filePath, contents, "utf8");
+}
+
+export async function initializeProjectWorkspaceStarterFiles(input: {
+  cwd: string | null;
+  projectName: string;
+  projectDescription?: string | null;
+  workspaceName: string;
+}) {
+  const cwd = readNonEmptyString(input.cwd);
+  if (!cwd) return;
+
+  await fs.mkdir(cwd, { recursive: true });
+  await fs.mkdir(path.join(cwd, "docs"), { recursive: true });
+  await fs.mkdir(path.join(cwd, "src"), { recursive: true });
+
+  const descriptionLine = readNonEmptyString(input.projectDescription) ?? "Project workspace initialized by Paperclip.";
+  const readme = `# ${input.projectName}
+
+${descriptionLine}
+
+## Workspace
+
+- Name: ${input.workspaceName}
+- Local path: ${cwd}
+
+## Next Steps
+
+1. Add project requirements to \`docs/PROJECT.md\`
+2. Put implementation files under \`src/\`
+3. Assign an agent task to start work in this directory
+`;
+  const projectDoc = `# ${input.projectName}
+
+## Summary
+
+${descriptionLine}
+
+## Working Agreement
+
+- This directory is the primary local workspace for the project.
+- Keep planning notes in this file or adjacent docs.
+- Store implementation code under \`src/\`.
+`;
+  const tasksDoc = `# Initial Tasks
+
+- Clarify the project scope
+- Add architecture notes
+- Create the first implementation task for an agent
+`;
+
+  await Promise.all([
+    writeFileIfMissing(path.join(cwd, "README.md"), readme),
+    writeFileIfMissing(path.join(cwd, "docs", "PROJECT.md"), projectDoc),
+    writeFileIfMissing(path.join(cwd, "docs", "TASKS.md"), tasksDoc),
+  ]);
 }
 
 export function resolveProjectNameForUniqueShortname(
@@ -535,6 +599,15 @@ export function projectService(db: Db) {
           .then((rows) => rows[0] ?? null);
         return row;
       });
+
+      if (created) {
+        await initializeProjectWorkspaceStarterFiles({
+          cwd: created.cwd,
+          projectName: project.name,
+          projectDescription: project.description,
+          workspaceName: created.name,
+        }).catch(() => {});
+      }
 
       return created ? toWorkspace(created) : null;
     },

@@ -1,3 +1,4 @@
+import { tStatus } from "../lib/i18n";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { Link } from "@/lib/router";
 import { useQuery } from "@tanstack/react-query";
@@ -15,21 +16,46 @@ import { Identity } from "./Identity";
 import { PageSkeleton } from "./PageSkeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
-import { CircleDot, Plus, Filter, ArrowUpDown, Layers, Check, X, ChevronRight, List, Columns3, User, Search } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "@/components/ui/collapsible";
+import {
+  CircleDot,
+  Plus,
+  Filter,
+  ArrowUpDown,
+  Layers,
+  Check,
+  X,
+  ChevronRight,
+  List,
+  Columns3,
+  User,
+  Search,
+} from "lucide-react";
 import { KanbanBoard } from "./KanbanBoard";
 import type { Issue } from "@paperclipai/shared";
 
 /* ── Helpers ── */
 
-const statusOrder = ["in_progress", "todo", "backlog", "in_review", "blocked", "done", "cancelled"];
+const statusOrder = [
+  "in_progress",
+  "todo",
+  "backlog",
+  "in_review",
+  "blocked",
+  "done",
+  "cancelled",
+];
 const priorityOrder = ["critical", "high", "medium", "low"];
-
-function statusLabel(status: string): string {
-  return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 /* ── View state ── */
 
@@ -58,17 +84,22 @@ const defaultViewState: IssueViewState = {
 };
 
 const quickFilterPresets = [
-  { label: "All", statuses: [] as string[] },
-  { label: "Active", statuses: ["todo", "in_progress", "in_review", "blocked"] },
-  { label: "Backlog", statuses: ["backlog"] },
-  { label: "Done", statuses: ["done", "cancelled"] },
+  { label: "全部", statuses: [] as string[] },
+  {
+    label: "进行中",
+    statuses: ["todo", "in_progress", "in_review", "blocked"],
+  },
+  { label: "待处理", statuses: ["backlog"] },
+  { label: "已完成", statuses: ["done", "cancelled"] },
 ];
 
 function getViewState(key: string): IssueViewState {
   try {
     const raw = localStorage.getItem(key);
     if (raw) return { ...defaultViewState, ...JSON.parse(raw) };
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   return { ...defaultViewState };
 }
 
@@ -89,10 +120,19 @@ function toggleInArray(arr: string[], value: string): string[] {
 
 function applyFilters(issues: Issue[], state: IssueViewState): Issue[] {
   let result = issues;
-  if (state.statuses.length > 0) result = result.filter((i) => state.statuses.includes(i.status));
-  if (state.priorities.length > 0) result = result.filter((i) => state.priorities.includes(i.priority));
-  if (state.assignees.length > 0) result = result.filter((i) => i.assigneeAgentId != null && state.assignees.includes(i.assigneeAgentId));
-  if (state.labels.length > 0) result = result.filter((i) => (i.labelIds ?? []).some((id) => state.labels.includes(id)));
+  if (state.statuses.length > 0)
+    result = result.filter((i) => state.statuses.includes(i.status));
+  if (state.priorities.length > 0)
+    result = result.filter((i) => state.priorities.includes(i.priority));
+  if (state.assignees.length > 0)
+    result = result.filter(
+      (i) =>
+        i.assigneeAgentId != null && state.assignees.includes(i.assigneeAgentId)
+    );
+  if (state.labels.length > 0)
+    result = result.filter((i) =>
+      (i.labelIds ?? []).some((id) => state.labels.includes(id))
+    );
   return result;
 }
 
@@ -102,15 +142,27 @@ function sortIssues(issues: Issue[], state: IssueViewState): Issue[] {
   sorted.sort((a, b) => {
     switch (state.sortField) {
       case "status":
-        return dir * (statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status));
+        return (
+          dir * (statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status))
+        );
       case "priority":
-        return dir * (priorityOrder.indexOf(a.priority) - priorityOrder.indexOf(b.priority));
+        return (
+          dir *
+          (priorityOrder.indexOf(a.priority) -
+            priorityOrder.indexOf(b.priority))
+        );
       case "title":
         return dir * a.title.localeCompare(b.title);
       case "created":
-        return dir * (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+        return (
+          dir *
+          (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+        );
       case "updated":
-        return dir * (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime());
+        return (
+          dir *
+          (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime())
+        );
       default:
         return 0;
     }
@@ -143,6 +195,7 @@ interface IssuesListProps {
   projectId?: string;
   viewStateKey: string;
   initialAssignees?: string[];
+  initialStatuses?: string[];
   initialSearch?: string;
   onSearchChange?: (search: string) => void;
   onUpdateIssue: (id: string, data: Record<string, unknown>) => void;
@@ -157,6 +210,7 @@ export function IssuesList({
   projectId,
   viewStateKey,
   initialAssignees,
+  initialStatuses,
   initialSearch,
   onSearchChange,
   onUpdateIssue,
@@ -165,15 +219,23 @@ export function IssuesList({
   const { openNewIssue } = useDialog();
 
   // Scope the storage key per company so folding/view state is independent across companies.
-  const scopedKey = selectedCompanyId ? `${viewStateKey}:${selectedCompanyId}` : viewStateKey;
+  const scopedKey = selectedCompanyId
+    ? `${viewStateKey}:${selectedCompanyId}`
+    : viewStateKey;
 
   const [viewState, setViewState] = useState<IssueViewState>(() => {
-    if (initialAssignees) {
-      return { ...defaultViewState, assignees: initialAssignees, statuses: [] };
+    if (initialAssignees || initialStatuses) {
+      return {
+        ...defaultViewState,
+        assignees: initialAssignees ?? [],
+        statuses: initialStatuses ?? [],
+      };
     }
     return getViewState(scopedKey);
   });
-  const [assigneePickerIssueId, setAssigneePickerIssueId] = useState<string | null>(null);
+  const [assigneePickerIssueId, setAssigneePickerIssueId] = useState<
+    string | null
+  >(null);
   const [assigneeSearch, setAssigneeSearch] = useState("");
   const [issueSearch, setIssueSearch] = useState(initialSearch ?? "");
   const [debouncedIssueSearch, setDebouncedIssueSearch] = useState(issueSearch);
@@ -195,33 +257,54 @@ export function IssuesList({
   useEffect(() => {
     if (prevScopedKey.current !== scopedKey) {
       prevScopedKey.current = scopedKey;
-      setViewState(initialAssignees
-        ? { ...defaultViewState, assignees: initialAssignees, statuses: [] }
-        : getViewState(scopedKey));
+      setViewState(
+        initialAssignees || initialStatuses
+          ? {
+              ...defaultViewState,
+              assignees: initialAssignees ?? [],
+              statuses: initialStatuses ?? [],
+            }
+          : getViewState(scopedKey)
+      );
     }
-  }, [scopedKey, initialAssignees]);
+  }, [scopedKey, initialAssignees, initialStatuses]);
 
-  const updateView = useCallback((patch: Partial<IssueViewState>) => {
-    setViewState((prev) => {
-      const next = { ...prev, ...patch };
-      saveViewState(scopedKey, next);
-      return next;
-    });
-  }, [scopedKey]);
+  const updateView = useCallback(
+    (patch: Partial<IssueViewState>) => {
+      setViewState((prev) => {
+        const next = { ...prev, ...patch };
+        saveViewState(scopedKey, next);
+        return next;
+      });
+    },
+    [scopedKey]
+  );
 
   const { data: searchedIssues = [] } = useQuery({
-    queryKey: queryKeys.issues.search(selectedCompanyId!, normalizedIssueSearch, projectId),
-    queryFn: () => issuesApi.list(selectedCompanyId!, { q: normalizedIssueSearch, projectId }),
+    queryKey: queryKeys.issues.search(
+      selectedCompanyId!,
+      normalizedIssueSearch,
+      projectId
+    ),
+    queryFn: () =>
+      issuesApi.list(selectedCompanyId!, {
+        q: normalizedIssueSearch,
+        projectId,
+      }),
     enabled: !!selectedCompanyId && normalizedIssueSearch.length > 0,
   });
 
-  const agentName = useCallback((id: string | null) => {
-    if (!id || !agents) return null;
-    return agents.find((a) => a.id === id)?.name ?? null;
-  }, [agents]);
+  const agentName = useCallback(
+    (id: string | null) => {
+      if (!id || !agents) return null;
+      return agents.find((a) => a.id === id)?.name ?? null;
+    },
+    [agents]
+  );
 
   const filtered = useMemo(() => {
-    const sourceIssues = normalizedIssueSearch.length > 0 ? searchedIssues : issues;
+    const sourceIssues =
+      normalizedIssueSearch.length > 0 ? searchedIssues : issues;
     const filteredByControls = applyFilters(sourceIssues, viewState);
     return sortIssues(filteredByControls, viewState);
   }, [issues, searchedIssues, viewState, normalizedIssueSearch]);
@@ -233,6 +316,12 @@ export function IssuesList({
   });
 
   const activeFilterCount = countActiveFilters(viewState);
+  const blockedCount = filtered.filter(
+    (issue) => issue.status === "blocked"
+  ).length;
+  const liveCount = filtered.filter((issue) =>
+    liveIssueIds?.has(issue.id)
+  ).length;
 
   const groupedContent = useMemo(() => {
     if (viewState.groupBy === "none") {
@@ -242,19 +331,25 @@ export function IssuesList({
       const groups = groupBy(filtered, (i) => i.status);
       return statusOrder
         .filter((s) => groups[s]?.length)
-        .map((s) => ({ key: s, label: statusLabel(s), items: groups[s]! }));
+        .map((s) => ({ key: s, label: tStatus(s), items: groups[s]! }));
     }
     if (viewState.groupBy === "priority") {
       const groups = groupBy(filtered, (i) => i.priority);
       return priorityOrder
         .filter((p) => groups[p]?.length)
-        .map((p) => ({ key: p, label: statusLabel(p), items: groups[p]! }));
+        .map((p) => ({ key: p, label: tStatus(p), items: groups[p]! }));
     }
     // assignee
-    const groups = groupBy(filtered, (i) => i.assigneeAgentId ?? "__unassigned");
+    const groups = groupBy(
+      filtered,
+      (i) => i.assigneeAgentId ?? "__unassigned"
+    );
     return Object.keys(groups).map((key) => ({
       key,
-      label: key === "__unassigned" ? "Unassigned" : (agentName(key) ?? key.slice(0, 8)),
+      label:
+        key === "__unassigned"
+          ? "Unassigned"
+          : agentName(key) ?? key.slice(0, 8),
       items: groups[key]!,
     }));
   }, [filtered, viewState.groupBy, agents]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -265,7 +360,8 @@ export function IssuesList({
     if (groupKey) {
       if (viewState.groupBy === "status") defaults.status = groupKey;
       else if (viewState.groupBy === "priority") defaults.priority = groupKey;
-      else if (viewState.groupBy === "assignee" && groupKey !== "__unassigned") defaults.assigneeAgentId = groupKey;
+      else if (viewState.groupBy === "assignee" && groupKey !== "__unassigned")
+        defaults.assigneeAgentId = groupKey;
     }
     return defaults;
   };
@@ -279,260 +375,400 @@ export function IssuesList({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <Button size="sm" variant="outline" onClick={() => openNewIssue(newIssueDefaults())}>
-            <Plus className="h-4 w-4 sm:mr-1" />
-            <span className="hidden sm:inline">New Issue</span>
-          </Button>
-          <div className="relative w-48 sm:w-64 md:w-80">
-            <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={issueSearch}
-              onChange={(e) => {
-                setIssueSearch(e.target.value);
-                onSearchChange?.(e.target.value);
-              }}
-              placeholder="Search issues..."
-              className="pl-7 text-xs sm:text-sm"
-              aria-label="Search issues"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-          {/* View mode toggle */}
-          <div className="flex items-center border border-border rounded-md overflow-hidden mr-1">
-            <button
-              className={`p-1.5 transition-colors ${viewState.viewMode === "list" ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-              onClick={() => updateView({ viewMode: "list" })}
-              title="List view"
+      <div className="premium-panel rounded-[22px] px-3 py-3">
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => openNewIssue(newIssueDefaults())}
             >
-              <List className="h-3.5 w-3.5" />
-            </button>
-            <button
-              className={`p-1.5 transition-colors ${viewState.viewMode === "board" ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-              onClick={() => updateView({ viewMode: "board" })}
-              title="Board view"
-            >
-              <Columns3 className="h-3.5 w-3.5" />
-            </button>
+              <Plus className="h-4 w-4 sm:mr-1" />
+              <span className="hidden sm:inline">新建任务</span>
+            </Button>
+            <div className="relative w-48 sm:w-64 md:w-80">
+              <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={issueSearch}
+                onChange={(e) => {
+                  setIssueSearch(e.target.value);
+                  onSearchChange?.(e.target.value);
+                }}
+                placeholder="搜索任务..."
+                className="pl-7 text-xs sm:text-sm"
+                aria-label="搜索任务"
+              />
+            </div>
           </div>
 
-          {/* Filter */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" size="sm" className={`text-xs ${activeFilterCount > 0 ? "text-blue-600 dark:text-blue-400" : ""}`}>
-                <Filter className="h-3.5 w-3.5 sm:h-3 sm:w-3 sm:mr-1" />
-                <span className="hidden sm:inline">{activeFilterCount > 0 ? `Filters: ${activeFilterCount}` : "Filter"}</span>
-                {activeFilterCount > 0 && (
-                  <span className="sm:hidden text-[10px] font-medium ml-0.5">{activeFilterCount}</span>
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            {/* View mode toggle */}
+            <div className="mr-1 flex items-center rounded-full border border-border bg-background p-0.5">
+              <button
+                className={cn(
+                  "rounded-full p-1.5 transition-all duration-150",
+                  viewState.viewMode === "list"
+                    ? "bg-muted text-foreground ring-1 ring-border shadow-sm"
+                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                 )}
-                {activeFilterCount > 0 && (
-                  <X
-                    className="h-3 w-3 ml-1 hidden sm:block"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      updateView({ statuses: [], priorities: [], assignees: [], labels: [] });
-                    }}
-                  />
+                onClick={() => updateView({ viewMode: "list" })}
+                title="List view"
+              >
+                <List className="h-3.5 w-3.5" />
+              </button>
+              <button
+                className={cn(
+                  "rounded-full p-1.5 transition-all duration-150",
+                  viewState.viewMode === "board"
+                    ? "bg-muted text-foreground ring-1 ring-border shadow-sm"
+                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                 )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-[min(480px,calc(100vw-2rem))] p-0">
-              <div className="p-3 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Filters</span>
-                  {activeFilterCount > 0 && (
-                    <button
-                      className="text-xs text-muted-foreground hover:text-foreground"
-                      onClick={() => updateView({ statuses: [], priorities: [], assignees: [], labels: [] })}
-                    >
-                      Clear
-                    </button>
+                onClick={() => updateView({ viewMode: "board" })}
+                title="Board view"
+              >
+                <Columns3 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {/* Filter */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    "rounded-full border border-border bg-background px-3 text-xs text-muted-foreground transition-all duration-150 hover:border-foreground/20 hover:bg-muted hover:text-foreground",
+                    activeFilterCount > 0 &&
+                      "border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400"
                   )}
-                </div>
-
-                {/* Quick filters */}
-                <div className="space-y-1.5">
-                  <span className="text-xs text-muted-foreground">Quick filters</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {quickFilterPresets.map((preset) => {
-                      const isActive = arraysEqual(viewState.statuses, preset.statuses);
-                      return (
-                        <button
-                          key={preset.label}
-                          className={`px-2.5 py-1 text-xs rounded-full border transition-colors ${
-                            isActive
-                              ? "bg-primary text-primary-foreground border-primary"
-                              : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/30"
-                          }`}
-                          onClick={() => updateView({ statuses: isActive ? [] : [...preset.statuses] })}
-                        >
-                          {preset.label}
-                        </button>
-                      );
-                    })}
+                >
+                  <Filter className="h-3.5 w-3.5 sm:h-3 sm:w-3 sm:mr-1" />
+                  <span className="hidden sm:inline">
+                    {activeFilterCount > 0
+                      ? `Filters: ${activeFilterCount}`
+                      : "Filter"}
+                  </span>
+                  {activeFilterCount > 0 && (
+                    <span className="sm:hidden ml-0.5 text-[10px] font-medium">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                  {activeFilterCount > 0 && (
+                    <X
+                      className="ml-1 hidden h-3 w-3 sm:block"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        updateView({
+                          statuses: [],
+                          priorities: [],
+                          assignees: [],
+                          labels: [],
+                        });
+                      }}
+                    />
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-[min(480px,calc(100vw-2rem))] p-0"
+              >
+                <div className="p-3 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Filters</span>
+                    {activeFilterCount > 0 && (
+                      <button
+                        className="text-xs text-muted-foreground hover:text-foreground"
+                        onClick={() =>
+                          updateView({
+                            statuses: [],
+                            priorities: [],
+                            assignees: [],
+                            labels: [],
+                          })
+                        }
+                      >
+                        Clear
+                      </button>
+                    )}
                   </div>
-                </div>
 
-                <div className="border-t border-border" />
-
-                {/* Multi-column filter sections */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                  {/* Status */}
-                  <div className="space-y-1">
-                    <span className="text-xs text-muted-foreground">Status</span>
-                    <div className="space-y-0.5">
-                      {statusOrder.map((s) => (
-                        <label key={s} className="flex items-center gap-2 px-2 py-1 rounded-sm hover:bg-accent/50 cursor-pointer">
-                          <Checkbox
-                            checked={viewState.statuses.includes(s)}
-                            onCheckedChange={() => updateView({ statuses: toggleInArray(viewState.statuses, s) })}
-                          />
-                          <StatusIcon status={s} />
-                          <span className="text-sm">{statusLabel(s)}</span>
-                        </label>
-                      ))}
+                  {/* Quick filters */}
+                  <div className="space-y-1.5">
+                    <span className="text-xs text-muted-foreground">
+                      Quick filters
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {quickFilterPresets.map((preset) => {
+                        const isActive = arraysEqual(
+                          viewState.statuses,
+                          preset.statuses
+                        );
+                        return (
+                          <button
+                            key={preset.label}
+                            className={`px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                              isActive
+                                ? "bg-primary text-primary-foreground border-primary"
+                                : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/30"
+                            }`}
+                            onClick={() =>
+                              updateView({
+                                statuses: isActive ? [] : [...preset.statuses],
+                              })
+                            }
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
-                  {/* Priority + Assignee stacked in right column */}
-                  <div className="space-y-3">
-                    {/* Priority */}
+                  <div className="border-t border-border" />
+
+                  {/* Multi-column filter sections */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                    {/* Status */}
                     <div className="space-y-1">
-                      <span className="text-xs text-muted-foreground">Priority</span>
+                      <span className="text-xs text-muted-foreground">
+                        Status
+                      </span>
                       <div className="space-y-0.5">
-                        {priorityOrder.map((p) => (
-                          <label key={p} className="flex items-center gap-2 px-2 py-1 rounded-sm hover:bg-accent/50 cursor-pointer">
+                        {statusOrder.map((s) => (
+                          <label
+                            key={s}
+                            className="flex items-center gap-2 px-2 py-1 rounded-sm hover:bg-accent/50 cursor-pointer"
+                          >
                             <Checkbox
-                              checked={viewState.priorities.includes(p)}
-                              onCheckedChange={() => updateView({ priorities: toggleInArray(viewState.priorities, p) })}
+                              checked={viewState.statuses.includes(s)}
+                              onCheckedChange={() =>
+                                updateView({
+                                  statuses: toggleInArray(
+                                    viewState.statuses,
+                                    s
+                                  ),
+                                })
+                              }
                             />
-                            <PriorityIcon priority={p} />
-                            <span className="text-sm">{statusLabel(p)}</span>
+                            <StatusIcon status={s} />
+                            <span className="text-sm">{tStatus(s)}</span>
                           </label>
                         ))}
                       </div>
                     </div>
 
-                    {/* Assignee */}
-                    {agents && agents.length > 0 && (
+                    {/* Priority + Assignee stacked in right column */}
+                    <div className="space-y-3">
+                      {/* Priority */}
                       <div className="space-y-1">
-                        <span className="text-xs text-muted-foreground">Assignee</span>
-                        <div className="space-y-0.5 max-h-32 overflow-y-auto">
-                          {agents.map((agent) => (
-                            <label key={agent.id} className="flex items-center gap-2 px-2 py-1 rounded-sm hover:bg-accent/50 cursor-pointer">
+                        <span className="text-xs text-muted-foreground">
+                          Priority
+                        </span>
+                        <div className="space-y-0.5">
+                          {priorityOrder.map((p) => (
+                            <label
+                              key={p}
+                              className="flex items-center gap-2 px-2 py-1 rounded-sm hover:bg-accent/50 cursor-pointer"
+                            >
                               <Checkbox
-                                checked={viewState.assignees.includes(agent.id)}
-                                onCheckedChange={() => updateView({ assignees: toggleInArray(viewState.assignees, agent.id) })}
+                                checked={viewState.priorities.includes(p)}
+                                onCheckedChange={() =>
+                                  updateView({
+                                    priorities: toggleInArray(
+                                      viewState.priorities,
+                                      p
+                                    ),
+                                  })
+                                }
                               />
-                              <span className="text-sm">{agent.name}</span>
+                              <PriorityIcon priority={p} />
+                              <span className="text-sm">{tStatus(p)}</span>
                             </label>
                           ))}
                         </div>
                       </div>
-                    )}
 
-                    {labels && labels.length > 0 && (
-                      <div className="space-y-1">
-                        <span className="text-xs text-muted-foreground">Labels</span>
-                        <div className="space-y-0.5 max-h-32 overflow-y-auto">
-                          {labels.map((label) => (
-                            <label key={label.id} className="flex items-center gap-2 px-2 py-1 rounded-sm hover:bg-accent/50 cursor-pointer">
-                              <Checkbox
-                                checked={viewState.labels.includes(label.id)}
-                                onCheckedChange={() => updateView({ labels: toggleInArray(viewState.labels, label.id) })}
-                              />
-                              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: label.color }} />
-                              <span className="text-sm">{label.name}</span>
-                            </label>
-                          ))}
+                      {/* Assignee */}
+                      {agents && agents.length > 0 && (
+                        <div className="space-y-1">
+                          <span className="text-xs text-muted-foreground">
+                            Assignee
+                          </span>
+                          <div className="space-y-0.5 max-h-32 overflow-y-auto">
+                            {agents.map((agent) => (
+                              <label
+                                key={agent.id}
+                                className="flex items-center gap-2 px-2 py-1 rounded-sm hover:bg-accent/50 cursor-pointer"
+                              >
+                                <Checkbox
+                                  checked={viewState.assignees.includes(
+                                    agent.id
+                                  )}
+                                  onCheckedChange={() =>
+                                    updateView({
+                                      assignees: toggleInArray(
+                                        viewState.assignees,
+                                        agent.id
+                                      ),
+                                    })
+                                  }
+                                />
+                                <span className="text-sm">{agent.name}</span>
+                              </label>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
+
+                      {labels && labels.length > 0 && (
+                        <div className="space-y-1">
+                          <span className="text-xs text-muted-foreground">
+                            Labels
+                          </span>
+                          <div className="space-y-0.5 max-h-32 overflow-y-auto">
+                            {labels.map((label) => (
+                              <label
+                                key={label.id}
+                                className="flex items-center gap-2 px-2 py-1 rounded-sm hover:bg-accent/50 cursor-pointer"
+                              >
+                                <Checkbox
+                                  checked={viewState.labels.includes(label.id)}
+                                  onCheckedChange={() =>
+                                    updateView({
+                                      labels: toggleInArray(
+                                        viewState.labels,
+                                        label.id
+                                      ),
+                                    })
+                                  }
+                                />
+                                <span
+                                  className="h-2.5 w-2.5 rounded-full"
+                                  style={{ backgroundColor: label.color }}
+                                />
+                                <span className="text-sm">{label.name}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          {/* Sort (list view only) */}
-          {viewState.viewMode === "list" && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="ghost" size="sm" className="text-xs">
-                  <ArrowUpDown className="h-3.5 w-3.5 sm:h-3 sm:w-3 sm:mr-1" />
-                  <span className="hidden sm:inline">Sort</span>
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-48 p-0">
-                <div className="p-2 space-y-0.5">
-                  {([
-                    ["status", "Status"],
-                    ["priority", "Priority"],
-                    ["title", "Title"],
-                    ["created", "Created"],
-                    ["updated", "Updated"],
-                  ] as const).map(([field, label]) => (
-                    <button
-                      key={field}
-                      className={`flex items-center justify-between w-full px-2 py-1.5 text-sm rounded-sm ${
-                        viewState.sortField === field ? "bg-accent/50 text-foreground" : "hover:bg-accent/50 text-muted-foreground"
-                      }`}
-                      onClick={() => {
-                        if (viewState.sortField === field) {
-                          updateView({ sortDir: viewState.sortDir === "asc" ? "desc" : "asc" });
-                        } else {
-                          updateView({ sortField: field, sortDir: "asc" });
-                        }
-                      }}
-                    >
-                      <span>{label}</span>
-                      {viewState.sortField === field && (
-                        <span className="text-xs text-muted-foreground">
-                          {viewState.sortDir === "asc" ? "\u2191" : "\u2193"}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
               </PopoverContent>
             </Popover>
-          )}
 
-          {/* Group (list view only) */}
-          {viewState.viewMode === "list" && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="ghost" size="sm" className="text-xs">
-                  <Layers className="h-3.5 w-3.5 sm:h-3 sm:w-3 sm:mr-1" />
-                  <span className="hidden sm:inline">Group</span>
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-44 p-0">
-                <div className="p-2 space-y-0.5">
-                  {([
-                    ["status", "Status"],
-                    ["priority", "Priority"],
-                    ["assignee", "Assignee"],
-                    ["none", "None"],
-                  ] as const).map(([value, label]) => (
-                    <button
-                      key={value}
-                      className={`flex items-center justify-between w-full px-2 py-1.5 text-sm rounded-sm ${
-                        viewState.groupBy === value ? "bg-accent/50 text-foreground" : "hover:bg-accent/50 text-muted-foreground"
-                      }`}
-                      onClick={() => updateView({ groupBy: value })}
-                    >
-                      <span>{label}</span>
-                      {viewState.groupBy === value && <Check className="h-3.5 w-3.5" />}
-                    </button>
-                  ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-          )}
+            {/* Sort (list view only) */}
+            {viewState.viewMode === "list" && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="rounded-full border border-border bg-background px-3 text-xs text-muted-foreground transition-all duration-150 hover:border-foreground/20 hover:bg-muted hover:text-foreground"
+                  >
+                    <ArrowUpDown className="h-3.5 w-3.5 sm:h-3 sm:w-3 sm:mr-1" />
+                    <span className="hidden sm:inline">Sort</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-48 p-0">
+                  <div className="p-2 space-y-0.5">
+                    {(
+                      [
+                        ["status", "Status"],
+                        ["priority", "Priority"],
+                        ["title", "Title"],
+                        ["created", "Created"],
+                        ["updated", "Updated"],
+                      ] as const
+                    ).map(([field, label]) => (
+                      <button
+                        key={field}
+                        className={`flex items-center justify-between w-full px-2 py-1.5 text-sm rounded-sm ${
+                          viewState.sortField === field
+                            ? "bg-accent/50 text-foreground"
+                            : "hover:bg-accent/50 text-muted-foreground"
+                        }`}
+                        onClick={() => {
+                          if (viewState.sortField === field) {
+                            updateView({
+                              sortDir:
+                                viewState.sortDir === "asc" ? "desc" : "asc",
+                            });
+                          } else {
+                            updateView({ sortField: field, sortDir: "asc" });
+                          }
+                        }}
+                      >
+                        <span>{label}</span>
+                        {viewState.sortField === field && (
+                          <span className="text-xs text-muted-foreground">
+                            {viewState.sortDir === "asc" ? "\u2191" : "\u2193"}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            )}
+
+            {/* Group (list view only) */}
+            {viewState.viewMode === "list" && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="rounded-full border border-border bg-background px-3 text-xs text-muted-foreground transition-all duration-150 hover:border-foreground/20 hover:bg-muted hover:text-foreground"
+                  >
+                    <Layers className="h-3.5 w-3.5 sm:h-3 sm:w-3 sm:mr-1" />
+                    <span className="hidden sm:inline">Group</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-44 p-0">
+                  <div className="p-2 space-y-0.5">
+                    {(
+                      [
+                        ["status", "Status"],
+                        ["priority", "Priority"],
+                        ["assignee", "Assignee"],
+                        ["none", "None"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <button
+                        key={value}
+                        className={`flex items-center justify-between w-full px-2 py-1.5 text-sm rounded-sm ${
+                          viewState.groupBy === value
+                            ? "bg-accent/50 text-foreground"
+                            : "hover:bg-accent/50 text-muted-foreground"
+                        }`}
+                        onClick={() => updateView({ groupBy: value })}
+                      >
+                        <span>{label}</span>
+                        {viewState.groupBy === value && (
+                          <Check className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            )}
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="launch-chip launch-chip-cyan">
+            任务 {filtered.length}
+          </span>
+          <span className="launch-chip launch-chip-emerald">
+            Live {liveCount}
+          </span>
+          <span className="launch-chip launch-chip-rose">
+            阻塞 {blockedCount}
+          </span>
+          <span className="launch-chip">过滤器 {activeFilterCount}</span>
         </div>
       </div>
 
@@ -594,7 +830,13 @@ export function IssuesList({
                   className="flex items-start gap-2 py-2.5 pl-2 pr-3 text-sm border-b border-border last:border-b-0 cursor-pointer hover:bg-accent/50 transition-colors no-underline text-inherit sm:items-center sm:py-2 sm:pl-1"
                 >
                   {/* Status icon - left column on mobile, inline on desktop */}
-                  <span className="shrink-0 pt-px sm:hidden" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+                  <span
+                    className="shrink-0 pt-px sm:hidden"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                  >
                     <StatusIcon
                       status={issue.status}
                       onChange={(s) => onUpdateIssue(issue.id, { status: s })}
@@ -612,11 +854,21 @@ export function IssuesList({
                     <span className="flex items-center gap-2 sm:order-1 sm:shrink-0">
                       {/* Spacer matching caret width so status icon aligns with group title (hidden on mobile) */}
                       <span className="w-3.5 shrink-0 hidden sm:block" />
-                      <span className="hidden sm:inline-flex"><PriorityIcon priority={issue.priority} /></span>
-                      <span className="hidden shrink-0 sm:inline-flex" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+                      <span className="hidden sm:inline-flex">
+                        <PriorityIcon priority={issue.priority} />
+                      </span>
+                      <span
+                        className="hidden shrink-0 sm:inline-flex"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }}
+                      >
                         <StatusIcon
                           status={issue.status}
-                          onChange={(s) => onUpdateIssue(issue.id, { status: s })}
+                          onChange={(s) =>
+                            onUpdateIssue(issue.id, { status: s })
+                          }
                         />
                       </span>
                       <span className="text-xs text-muted-foreground font-mono shrink-0">
@@ -628,10 +880,14 @@ export function IssuesList({
                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
                             <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
                           </span>
-                          <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400 hidden sm:inline">Live</span>
+                          <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400 hidden sm:inline">
+                            Live
+                          </span>
                         </span>
                       )}
-                      <span className="text-xs text-muted-foreground sm:hidden">&middot;</span>
+                      <span className="text-xs text-muted-foreground sm:hidden">
+                        &middot;
+                      </span>
                       <span className="text-xs text-muted-foreground sm:hidden">
                         {timeAgo(issue.updatedAt)}
                       </span>
@@ -656,7 +912,9 @@ export function IssuesList({
                           </span>
                         ))}
                         {(issue.labels ?? []).length > 3 && (
-                          <span className="text-[10px] text-muted-foreground">+{(issue.labels ?? []).length - 3}</span>
+                          <span className="text-[10px] text-muted-foreground">
+                            +{(issue.labels ?? []).length - 3}
+                          </span>
                         )}
                       </span>
                     )}
@@ -675,8 +933,12 @@ export function IssuesList({
                             e.stopPropagation();
                           }}
                         >
-                          {issue.assigneeAgentId && agentName(issue.assigneeAgentId) ? (
-                            <Identity name={agentName(issue.assigneeAgentId)!} size="sm" />
+                          {issue.assigneeAgentId &&
+                          agentName(issue.assigneeAgentId) ? (
+                            <Identity
+                              name={agentName(issue.assigneeAgentId)!}
+                              size="sm"
+                            />
                           ) : (
                             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                               <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-muted-foreground/35 bg-muted/30">
@@ -717,14 +979,17 @@ export function IssuesList({
                           {(agents ?? [])
                             .filter((agent) => {
                               if (!assigneeSearch.trim()) return true;
-                              return agent.name.toLowerCase().includes(assigneeSearch.toLowerCase());
+                              return agent.name
+                                .toLowerCase()
+                                .includes(assigneeSearch.toLowerCase());
                             })
                             .map((agent) => (
                               <button
                                 key={agent.id}
                                 className={cn(
                                   "flex items-center gap-2 w-full px-2 py-1.5 text-xs rounded hover:bg-accent/50 text-left",
-                                  issue.assigneeAgentId === agent.id && "bg-accent"
+                                  issue.assigneeAgentId === agent.id &&
+                                    "bg-accent"
                                 )}
                                 onClick={(e) => {
                                   e.preventDefault();
@@ -732,7 +997,11 @@ export function IssuesList({
                                   assignIssue(issue.id, agent.id);
                                 }}
                               >
-                                <Identity name={agent.name} size="sm" className="min-w-0" />
+                                <Identity
+                                  name={agent.name}
+                                  size="sm"
+                                  className="min-w-0"
+                                />
                               </button>
                             ))}
                         </div>

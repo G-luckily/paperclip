@@ -35,26 +35,37 @@ function useActiveCompanyPrefix(): string | null {
   const pathPrefix = extractCompanyPrefixFromPath(location.pathname);
   if (pathPrefix) return pathPrefix;
 
-  return selectedCompany ? normalizeCompanyPrefix(selectedCompany.issuePrefix) : null;
+  return selectedCompany
+    ? normalizeCompanyPrefix(selectedCompany.issuePrefix)
+    : null;
 }
 
 export * from "react-router-dom";
 
-export const Link = React.forwardRef<HTMLAnchorElement, React.ComponentProps<typeof RouterDom.Link>>(
-  function CompanyLink({ to, ...props }, ref) {
-    const companyPrefix = useActiveCompanyPrefix();
-    return <RouterDom.Link ref={ref} to={resolveTo(to, companyPrefix)} {...props} />;
-  },
-);
+export const Link = React.forwardRef<
+  HTMLAnchorElement,
+  React.ComponentProps<typeof RouterDom.Link>
+>(function CompanyLink({ to, ...props }, ref) {
+  const companyPrefix = useActiveCompanyPrefix();
+  return (
+    <RouterDom.Link ref={ref} to={resolveTo(to, companyPrefix)} {...props} />
+  );
+});
 
-export const NavLink = React.forwardRef<HTMLAnchorElement, React.ComponentProps<typeof RouterDom.NavLink>>(
-  function CompanyNavLink({ to, ...props }, ref) {
-    const companyPrefix = useActiveCompanyPrefix();
-    return <RouterDom.NavLink ref={ref} to={resolveTo(to, companyPrefix)} {...props} />;
-  },
-);
+export const NavLink = React.forwardRef<
+  HTMLAnchorElement,
+  React.ComponentProps<typeof RouterDom.NavLink>
+>(function CompanyNavLink({ to, ...props }, ref) {
+  const companyPrefix = useActiveCompanyPrefix();
+  return (
+    <RouterDom.NavLink ref={ref} to={resolveTo(to, companyPrefix)} {...props} />
+  );
+});
 
-export function Navigate({ to, ...props }: React.ComponentProps<typeof RouterDom.Navigate>) {
+export function Navigate({
+  to,
+  ...props
+}: React.ComponentProps<typeof RouterDom.Navigate>) {
   const companyPrefix = useActiveCompanyPrefix();
   return <RouterDom.Navigate to={resolveTo(to, companyPrefix)} {...props} />;
 }
@@ -71,6 +82,6 @@ export function useNavigate(): ReturnType<typeof RouterDom.useNavigate> {
       }
       navigate(resolveTo(to, companyPrefix), options);
     }) as ReturnType<typeof RouterDom.useNavigate>,
-    [navigate, companyPrefix],
+    [navigate, companyPrefix]
   );
 }

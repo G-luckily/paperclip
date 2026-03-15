@@ -32,24 +32,24 @@ export function GoalDetail() {
   const {
     data: goal,
     isLoading,
-    error
+    error,
   } = useQuery({
     queryKey: queryKeys.goals.detail(goalId!),
     queryFn: () => goalsApi.get(goalId!),
-    enabled: !!goalId
+    enabled: !!goalId,
   });
   const resolvedCompanyId = goal?.companyId ?? selectedCompanyId;
 
   const { data: allGoals } = useQuery({
     queryKey: queryKeys.goals.list(resolvedCompanyId!),
     queryFn: () => goalsApi.list(resolvedCompanyId!),
-    enabled: !!resolvedCompanyId
+    enabled: !!resolvedCompanyId,
   });
 
   const { data: allProjects } = useQuery({
     queryKey: queryKeys.projects.list(resolvedCompanyId!),
     queryFn: () => projectsApi.list(resolvedCompanyId!),
-    enabled: !!resolvedCompanyId
+    enabled: !!resolvedCompanyId,
   });
 
   useEffect(() => {
@@ -62,14 +62,14 @@ export function GoalDetail() {
       goalsApi.update(goalId!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: queryKeys.goals.detail(goalId!)
+        queryKey: queryKeys.goals.detail(goalId!),
       });
       if (resolvedCompanyId) {
         queryClient.invalidateQueries({
-          queryKey: queryKeys.goals.list(resolvedCompanyId)
+          queryKey: queryKeys.goals.list(resolvedCompanyId),
         });
       }
-    }
+    },
   });
 
   const uploadImage = useMutation({
@@ -80,7 +80,7 @@ export function GoalDetail() {
         file,
         `goals/${goalId ?? "draft"}`
       );
-    }
+    },
   });
 
   const childGoals = (allGoals ?? []).filter((g) => g.parentId === goalId);
@@ -93,8 +93,8 @@ export function GoalDetail() {
 
   useEffect(() => {
     setBreadcrumbs([
-      { label: "Goals", href: "/goals" },
-      { label: goal?.title ?? goalId ?? "Goal" }
+      { label: "目标", href: "/goals" },
+      { label: goal?.title ?? goalId ?? "Goal" },
     ]);
   }, [setBreadcrumbs, goal, goalId]);
 

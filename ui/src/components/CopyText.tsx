@@ -10,7 +10,12 @@ interface CopyTextProps {
   copiedLabel?: string;
 }
 
-export function CopyText({ text, children, className, copiedLabel = "Copied!" }: CopyTextProps) {
+export function CopyText({
+  text,
+  children,
+  className,
+  copiedLabel = "Copied!",
+}: CopyTextProps) {
   const [visible, setVisible] = useState(false);
   const [label, setLabel] = useState(copiedLabel);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -35,7 +40,7 @@ export function CopyText({ text, children, className, copiedLabel = "Copied!" }:
         type="button"
         className={cn(
           "cursor-copy hover:text-foreground transition-colors",
-          className,
+          className
         )}
         onClick={handleClick}
       >
@@ -46,7 +51,7 @@ export function CopyText({ text, children, className, copiedLabel = "Copied!" }:
         aria-live="polite"
         className={cn(
           "pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 rounded-md bg-foreground text-background px-2 py-1 text-xs whitespace-nowrap transition-opacity duration-300",
-          visible ? "opacity-100" : "opacity-0",
+          visible ? "opacity-100" : "opacity-0"
         )}
       >
         {label}

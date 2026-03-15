@@ -19,17 +19,23 @@ export function Projects() {
   const { setBreadcrumbs } = useBreadcrumbs();
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Projects" }]);
+    setBreadcrumbs([{ label: "项目" }]);
   }, [setBreadcrumbs]);
 
-  const { data: projects, isLoading, error } = useQuery({
+  const {
+    data: projects,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: queryKeys.projects.list(selectedCompanyId!),
     queryFn: () => projectsApi.list(selectedCompanyId!),
     enabled: !!selectedCompanyId,
   });
 
   if (!selectedCompanyId) {
-    return <EmptyState icon={Hexagon} message="Select a company to view projects." />;
+    return (
+      <EmptyState icon={Hexagon} message="Select a company to view projects." />
+    );
   }
 
   if (isLoading) {
@@ -38,11 +44,17 @@ export function Projects() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-end">
-        <Button size="sm" variant="outline" onClick={openNewProject}>
-          <Plus className="h-4 w-4 mr-1" />
-          Add Project
-        </Button>
+      <div className="premium-panel flex-1 rounded-[22px] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="launch-chip launch-chip-violet">Projects</span>
+            <span className="launch-chip">总数 {(projects ?? []).length}</span>
+          </div>
+          <Button size="sm" variant="outline" onClick={openNewProject}>
+            <Plus className="h-4 w-4 mr-1" />
+            添加项目
+          </Button>
+        </div>
       </div>
 
       {error && <p className="text-sm text-destructive">{error.message}</p>}
@@ -50,14 +62,14 @@ export function Projects() {
       {projects && projects.length === 0 && (
         <EmptyState
           icon={Hexagon}
-          message="No projects yet."
-          action="Add Project"
+          message="暂无项目。"
+          action="添加项目"
           onAction={openNewProject}
         />
       )}
 
       {projects && projects.length > 0 && (
-        <div className="border border-border">
+        <div className="premium-panel rounded-[22px] p-1">
           {projects.map((project) => (
             <EntityRow
               key={project.id}
